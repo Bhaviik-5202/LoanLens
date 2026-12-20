@@ -1,20 +1,51 @@
-<%- include('../partials/header', { title: 'Prediction History — LoanLens', crumb: '<b>Prediction History</b>', currentPath: '/predictions' }) %>
+<%- include('../partials/header', { title: 'Assessment History — LoanLens', crumb: '<b>Portfolio</b> / Assessment History', currentPath: '/predictions' }) %>
 
-<div class="page-title-row">
+<div class="page-header">
   <div>
-    <h1>Prediction History</h1>
-    <p><%= apps.length %> scored applications.</p>
+    <h1>Assessment History</h1>
+    <p>Searchable ledger of borrower risk evaluations recorded during the current workspace session.</p>
+  </div>
+  <div class="page-header-actions">
+    <% if (apps && apps.length > 0) { %>
+      <button type="button" class="btn-secondary" id="exportCsvBtn">Export CSV</button>
+    <% } %>
+    <a href="/assess" class="btn-primary">New Assessment</a>
   </div>
 </div>
 
-<div class="chart-card">
+<% if (apps && apps.length > 0) { %>
+<section class="kpi-strip">
+  <div class="kpi-cell">
+    <div class="kpi-label">Matching Records</div>
+    <div class="kpi-value" id="histTotal"><%= apps.length %></div>
+    <div class="kpi-meta">Filtered from <strong><%= apps.length %></strong> total</div>
+  </div>
+  <div class="kpi-cell">
+    <div class="kpi-label">Low Risk</div>
+    <div class="kpi-value" id="histLow" style="color:var(--low);">—</div>
+    <div class="kpi-meta">Probability &lt; 28%</div>
+  </div>
+  <div class="kpi-cell">
+    <div class="kpi-label">Moderate / High Risk</div>
+    <div class="kpi-value" id="histElevated" style="color:var(--high);">—</div>
+    <div class="kpi-meta">Probability &ge; 28%</div>
+  </div>
+  <div class="kpi-cell">
+    <div class="kpi-label">Average Default Prob.</div>
+    <div class="kpi-value" id="histAvg">—</div>
+    <div class="kpi-meta">Mean across visible rows</div>
+  </div>
+</section>
+<% } %>
+
+<section class="panel">
   <div class="toolbar">
-    <input type="text" id="searchInput" placeholder="Search by applicant or ID...">
+    <input type="text" id="searchInput" placeholder="Search by borrower name or ID...">
     <select id="riskFilter">
-      <option value="">All risk levels</option>
-      <option value="Low">Low</option>
-      <option value="Medium">Medium</option>
-      <option value="High">High</option>
+      <option value="">All risk tiers</option>
+      <option value="Low">Low Risk</option>
+      <option value="Medium">Medium Risk</option>
+      <option value="High">High Risk</option>
     </select>
     <select id="sortSelect">
       <option value="date-desc">Newest first</option>
@@ -28,18 +59,33 @@
   <% if (apps && apps.length > 0) { %>
   <div class="table-wrap">
     <table class="dtable">
-      <thead><tr><th>ID</th><th>Applicant</th><th>Credit Score</th><th>Loan Amount</th><th>DTI</th><th>Risk Level</th><th>Probability</th><th>Prediction</th><th>Date</th></tr></thead>
+      <thead>
+        <tr>
+          <th>Application ID</th>
+          <th>Applicant</th>
+          <th class="num">Credit Score</th>
+          <th class="num">Loan Amount</th>
+          <th class="num">DTI</th>
+          <th>Risk Tier</th>
+          <th class="num">Default Prob.</th>
+          <th>Prediction</th>
+          <th class="num">Date</th>
+        </tr>
+      </thead>
       <tbody id="tableBody"></tbody>
     </table>
   </div>
 
-  <div class="pagination" id="pagination"></div>
+  <div class="pagination-bar">
+    <span id="histRange">Showing 0 results</span>
+    <div class="pagination" id="pagination"></div>
+  </div>
   <% } else { %>
   <div class="empty-state">
-    No predictions yet. Completed risk assessments will appear here.
+    No predictions recorded yet. <a href="/assess" style="color:var(--brand);font-weight:550;text-decoration:underline;">Run an assessment</a> to start building the ledger.
   </div>
   <% } %>
-</div>
+</section>
 
 <%- include('../partials/footer', {
   extraScripts: apps && apps.length > 0 ? `

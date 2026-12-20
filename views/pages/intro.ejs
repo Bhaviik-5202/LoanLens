@@ -1,0 +1,250 @@
+<%
+  const aucStr = selectedModel && selectedModel.metrics ? selectedModel.metrics.roc_auc.toFixed(4) : '0.7532';
+  const recStr = selectedModel && selectedModel.metrics ? (selectedModel.metrics.recall * 100).toFixed(2) + '%' : '69.95%';
+  const cvStr = selectedModel && selectedModel.metrics ? selectedModel.metrics.cv_roc_auc_mean.toFixed(4) : '0.7426';
+  const modelName = selectedModel ? selectedModel.name : 'Logistic Regression';
+%>
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LoanLens — Credit Risk Intelligence</title>
+<meta name="description" content="Interactive machine learning credit risk scoring platform trained on 255,347 historical lending records.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/app.css">
+<link rel="stylesheet" href="/static/css/intro.css">
+<script>
+  (function () {
+    var saved = localStorage.getItem('loanlens-theme') || localStorage.getItem('loanml-theme');
+    if (!saved) {
+      saved = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+    document.documentElement.setAttribute('data-theme', saved);
+  })();
+</script>
+</head>
+<body class="intro-body">
+
+<div class="app-shell">
+
+  <!-- Minimal Intro Header -->
+  <header class="intro-header">
+    <div class="intro-header-inner">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="M9 12l2 2 4-4"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">LoanLens</span>
+          <span class="brand-sub">Risk Intelligence</span>
+        </span>
+      </a>
+
+      <div class="topbar-actions">
+        <span class="status-pill">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="apiStatusText">ML Ready</span>
+        </span>
+        <button class="theme-toggle" id="themeBtn" type="button" aria-label="Toggle dark/light theme"></button>
+        <a href="/overview" class="btn-primary btn-sm" style="height:32px;padding:0 13px;">
+          <span>Enter Workspace</span>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="intro-main">
+
+    <!-- Full-Screen Split Hero with Interactive 3D Stage -->
+    <section class="intro-hero">
+      <div>
+        <div class="intro-kicker">
+          <span class="dot" aria-hidden="true"></span>
+          <span><%= modelName %> &middot; 5-Fold Stratified CV</span>
+        </div>
+
+        <h1 class="intro-title">
+          Quantify loan default risk<br>
+          <span class="muted-line">before capital moves.</span>
+        </h1>
+
+        <p class="intro-lead">
+          LoanLens combines a calibrated L2-regularized Logistic Regression engine trained on 255,347 historical credit records with real-time underwriting ratios, model audits, and interactive sensitivity testing.
+        </p>
+
+        <div class="intro-cta-row">
+          <a href="/overview" class="btn-primary btn-lg">
+            <span>Enter Website</span>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          </a>
+          <a href="/assess" class="btn-secondary btn-lg">Run Assessment</a>
+          <a href="/model/comparison" class="btn-ghost btn-lg">View Benchmarks</a>
+        </div>
+
+        <div class="intro-proof">
+          <div class="intro-proof-item">
+            <strong>255,347</strong>
+            <span>Historical loans</span>
+          </div>
+          <div class="intro-proof-item">
+            <strong><%= aucStr %></strong>
+            <span>Test ROC-AUC</span>
+          </div>
+          <div class="intro-proof-item">
+            <strong><%= recStr %></strong>
+            <span>Default recall</span>
+          </div>
+          <div class="intro-proof-item">
+            <strong>16 &rarr; 24</strong>
+            <span>Encoded features</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive 3D Visualization Stage -->
+      <div class="stage-card">
+        <div class="stage-topbar">
+          <span class="mono" style="font-size:0.72rem;font-weight:600;color:var(--text);">Interactive 3D Model View</span>
+          <div class="segmented-control" role="tablist" aria-label="3D visualization mode">
+            <button type="button" class="seg-btn active" data-3d-mode="core">Scoring Core</button>
+            <button type="button" class="seg-btn" data-3d-mode="plane">Decision Plane</button>
+            <button type="button" class="seg-btn" data-3d-mode="layers">Pipeline</button>
+          </div>
+        </div>
+
+        <div class="stage-viewport">
+          <canvas id="intro3dCanvas" aria-label="Interactive 3D visualization of LoanLens credit risk scoring"></canvas>
+
+          <div class="float-pill fp-a" data-3d-anchor="a">
+            <span class="fp-lbl">Test ROC-AUC</span>
+            <span><%= aucStr %></span>
+          </div>
+          <div class="float-pill fp-b" data-3d-anchor="b">
+            <span class="fp-lbl">5-Fold CV AUC</span>
+            <span><%= cvStr %></span>
+          </div>
+          <div class="float-pill fp-c" data-3d-anchor="c">
+            <span class="fp-lbl">Corpus</span>
+            <span>255,347 rows</span>
+          </div>
+        </div>
+
+        <div class="stage-footer">
+          <span id="stageCaption">Scoring Core — 64 borrower signal nodes &amp; calibrated L2 decision center</span>
+          <span class="stage-hint">Drag to rotate</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Core Metrics Band -->
+    <section class="intro-section reveal">
+      <div class="kpi-strip" style="margin-bottom:0;">
+        <div class="kpi-cell">
+          <div class="kpi-label">Training Corpus</div>
+          <div class="kpi-value">255,347</div>
+          <div class="kpi-meta">0 missing values &middot; 11.61% default rate</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="kpi-label">Estimators Evaluated</div>
+          <div class="kpi-value">4 + 1</div>
+          <div class="kpi-meta">Scikit-learn suite + NumPy scratch LR</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="kpi-label">Weight Correlation</div>
+          <div class="kpi-value">r = 0.995</div>
+          <div class="kpi-meta">First-principles audit verified</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="kpi-label">Inference Latency</div>
+          <div class="kpi-value">Local API</div>
+          <div class="kpi-meta">Flask + serialized <code>.pkl</code> pipeline</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Platform Modules -->
+    <section class="intro-section reveal">
+      <div class="intro-section-head">
+        <div>
+          <span class="section-label" style="margin-bottom:4px;display:block;">Inside the Platform</span>
+          <h2>End-to-end credit risk workflow</h2>
+        </div>
+        <p>Jump directly to any module inside the LoanLens workbench.</p>
+      </div>
+
+      <div class="module-grid">
+        <a href="/assess" class="module-card">
+          <span class="module-icon"><%- icon('target', 17) %></span>
+          <h3>Borrower Assessment</h3>
+          <p>16-attribute underwriting form with live derived ratios, monthly amortization preview, and signed log-odds factor attribution.</p>
+          <span class="mod-link">Open desk &rarr;</span>
+        </a>
+
+        <a href="/model/comparison" class="module-card">
+          <span class="module-icon"><%- icon('sliders', 17) %></span>
+          <h3>Model Benchmarks</h3>
+          <p>Compare Logistic Regression, Gaussian Naive Bayes, Decision Tree, and KNN across ROC curves, F1, recall, and 5-fold CV.</p>
+          <span class="mod-link">View matrix &rarr;</span>
+        </a>
+
+        <a href="/simulator" class="module-card">
+          <span class="module-icon"><%- icon('activity', 17) %></span>
+          <h3>Sensitivity Simulator</h3>
+          <p>Real-time stress testing with one-click shocks (+4% APR, income drop, credit dip) and instant probability threshold gauge.</p>
+          <span class="mod-link">Launch simulator &rarr;</span>
+        </a>
+
+        <a href="/data/insights" class="module-card">
+          <span class="module-icon"><%- icon('database', 17) %></span>
+          <h3>Data Insights &amp; EDA</h3>
+          <p>Explore target imbalance, feature correlations, parametric ranges, and diagnostic plots exported from model training.</p>
+          <span class="mod-link">Inspect dataset &rarr;</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- Bottom Entry CTA -->
+    <section class="intro-cta-panel reveal">
+      <div>
+        <h2>Ready to inspect the workspace?</h2>
+        <p>Enter the full LoanLens dashboard with live Flask inference and interactive benchmarking.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a href="/model/context" class="btn-secondary">Read Specification</a>
+        <a href="/overview" class="btn-primary btn-lg">
+          <span>Enter Website</span>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        </a>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>
+        <strong style="color:var(--text);">LoanLens</strong> &mdash; Academic ML credit risk demonstration on public Kaggle data. Statistical outputs for educational evaluation only.
+      </div>
+      <div class="footer-links">
+        <a href="/overview">Overview</a>
+        <a href="/assess">Assess</a>
+        <a href="/model/comparison">Comparison</a>
+        <a href="/data/insights">Insights</a>
+        <a href="/simulator">Simulator</a>
+      </div>
+    </div>
+  </footer>
+
+</div>
+
+<script src="/static/js/app.js"></script>
+<script src="/static/js/intro3d.js"></script>
+</body>
+</html>

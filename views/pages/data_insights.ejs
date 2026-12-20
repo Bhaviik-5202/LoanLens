@@ -1,264 +1,317 @@
-<%- include('../partials/header', { title: 'Dataset Insights & EDA — LoanLens', crumb: '<b>Workspace</b> / Data Insights', currentPath: '/data/insights' }) %>
+<%- include('../partials/header', { title: 'Data Insights — LoanLens', crumb: '<b>Workspace</b> / Data Insights', currentPath: '/data/insights' }) %>
 
-<div style="max-width: 1080px; margin: 0 auto; padding-bottom: 60px;">
+<%
+  const nonDefaultPct = Math.round((100 - insights.default_percentage) * 100) / 100;
+%>
 
-  <div class="page-head" style="margin-bottom: 24px;">
-    <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:16px;">
-      <div>
-        <h1 style="font-size:26px; font-weight:700; margin:0 0 6px 0;">Exploratory Data Analysis & Dataset Insights</h1>
-        <p style="color:var(--text-muted); margin:0; font-size:14px;">
-          Empirical distribution analysis for 255,347 curated loan records across 16 borrower features.
-        </p>
-      </div>
-      <span class="badge low" style="font-size:12px; padding:6px 14px;">
-        100% Data Completeness Verified
-      </span>
-    </div>
+<div class="page-header">
+  <div>
+    <h1>Dataset Insights &amp; EDA</h1>
+    <p>Distribution profiling, correlation analysis, and exploratory diagnostic artifacts for the <%= insights.total_records.toLocaleString() %>-record loan corpus.</p>
   </div>
-
-  <!-- Primary Stat Cards -->
-  <div class="metrics-row-4">
-    <div class="metric-summary-card">
-      <div style="font-size:11px; text-transform:uppercase; font-weight:700; color:var(--muted); margin-bottom:6px;">Total Records</div>
-      <div class="metric-val"><%= insights.total_records.toLocaleString() %></div>
-      <div class="metric-lbl">Curated Applications</div>
-      <div class="metric-sub">Kaggle Banking Default Corpus</div>
-    </div>
-
-    <div class="metric-summary-card">
-      <div style="font-size:11px; text-transform:uppercase; font-weight:700; color:var(--muted); margin-bottom:6px;">Default Rate</div>
-      <div class="metric-val" style="color:var(--high);"><%= insights.default_percentage %>%</div>
-      <div class="metric-lbl"><%= insights.default_count.toLocaleString() %> Defaulters</div>
-      <div class="metric-sub">88.4% Non-Default baseline</div>
-    </div>
-
-    <div class="metric-summary-card">
-      <div style="font-size:11px; text-transform:uppercase; font-weight:700; color:var(--muted); margin-bottom:6px;">Clean Input Signals</div>
-      <div class="metric-val"><%= insights.clean_features %> Features</div>
-      <div class="metric-lbl">9 Numerical &middot; 7 Categorical</div>
-      <div class="metric-sub">Expands to 24 encoded inputs</div>
-    </div>
-
-    <div class="metric-summary-card">
-      <div style="font-size:11px; text-transform:uppercase; font-weight:700; color:var(--muted); margin-bottom:6px;">Data Integrity</div>
-      <div class="metric-val" style="color:var(--low);">0 Missing</div>
-      <div class="metric-lbl">0 Duplicates</div>
-      <div class="metric-sub">Verified clean distribution</div>
-    </div>
-  </div>
-
-  <!-- Charts Row 1: Target Distribution & Categorical Distribution -->
-  <div style="display:grid; grid-template-columns: 1fr 1.6fr; gap:20px; margin-bottom:28px;">
-    <!-- Target Distribution Donut -->
-    <div class="card" style="padding:24px;">
-      <h3 style="font-size:16px; font-weight:700; margin:0 0 4px;">Target Class Distribution</h3>
-      <p style="font-size:12px; color:var(--muted); margin:0 0 16px;">Imbalance ratio in ground truth labels ($y \in \{0, 1\}$).</p>
-      <div style="height:220px; position:relative;">
-        <canvas id="targetDistributionChart"></canvas>
-      </div>
-      <div style="display:flex; justify-content:center; gap:20px; margin-top:14px; font-size:12px;">
-        <div style="display:flex; align-items:center; gap:6px;">
-          <span style="width:10px; height:10px; border-radius:3px; background:#31877d;"></span>
-          <span>Non-Default: <strong>88.4%</strong></span>
-        </div>
-        <div style="display:flex; align-items:center; gap:6px;">
-          <span style="width:10px; height:10px; border-radius:3px; background:#ef4444;"></span>
-          <span>Default: <strong>11.6%</strong></span>
-        </div>
-      </div>
-    </div>
-
-    <!-- Loan Purpose Distribution -->
-    <div class="card" style="padding:24px;">
-      <h3 style="font-size:16px; font-weight:700; margin:0 0 4px;">Loan Purpose Distribution</h3>
-      <p style="font-size:12px; color:var(--muted); margin:0 0 16px;">Breakdown across requested loan categories.</p>
-      <div style="height:240px; position:relative;">
-        <canvas id="loanPurposeChart"></canvas>
-      </div>
-    </div>
-  </div>
-
-  <!-- Charts Row 2: Employment & Education Breakdown -->
-  <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap:20px; margin-bottom:28px;">
-    <!-- Employment Type Distribution -->
-    <div class="card" style="padding:24px;">
-      <h3 style="font-size:16px; font-weight:700; margin:0 0 4px;">Employment Classification</h3>
-      <p style="font-size:12px; color:var(--muted); margin:0 0 16px;">Distribution of work status across applicants.</p>
-      <div style="height:220px; position:relative;">
-        <canvas id="employmentChart"></canvas>
-      </div>
-    </div>
-
-    <!-- Education Level Breakdown -->
-    <div class="card" style="padding:24px;">
-      <h3 style="font-size:16px; font-weight:700; margin:0 0 4px;">Education Credentials</h3>
-      <p style="font-size:12px; color:var(--muted); margin:0 0 16px;">Completed educational attainment levels.</p>
-      <div style="height:220px; position:relative;">
-        <canvas id="educationChart"></canvas>
-      </div>
-    </div>
-  </div>
-
-  <!-- Numerical Features Summary Table -->
-  <div class="card" style="padding:24px; margin-bottom:28px;">
-    <h2 style="font-size:18px; font-weight:700; margin:0 0 6px;">Continuous & Discrete Numerical Feature Summary</h2>
-    <p style="font-size:13px; color:var(--muted); margin:0 0 18px;">
-      Parametric bounds and central tendency statistics from exploratory data profiling:
-    </p>
-
-    <div class="table-wrap">
-      <table class="dtable">
-        <thead>
-          <tr>
-            <th>Feature Name</th>
-            <th>Data Type</th>
-            <th>Min Value</th>
-            <th>Max Value</th>
-            <th>Mean Value</th>
-            <th>Median Value</th>
-            <th>Preprocessing Scaling</th>
-          </tr>
-        </thead>
-        <tbody>
-          <% Object.entries(insights.numerical_summaries).forEach(function([feat, s]) { %>
-          <tr>
-            <td><code><%= feat %></code></td>
-            <td><%= feat === 'DTIRatio' || feat === 'InterestRate' ? 'Float' : 'Integer' %></td>
-            <td><%= s.min.toLocaleString() %></td>
-            <td><%= s.max.toLocaleString() %></td>
-            <td><%= typeof s.mean === 'number' ? s.mean.toFixed(2) : s.mean %></td>
-            <td><%= typeof s.median === 'number' ? s.median.toFixed(2) : s.median %></td>
-            <td><span class="badge low" style="font-size:11px;">StandardScaler</span></td>
-          </tr>
-          <% }); %>
-        </tbody>
-      </table>
-    </div>
-  </div>
-
-  <!-- Risk Correlations & EDA Findings -->
-  <div class="card" style="padding:24px;">
-    <h2 style="font-size:18px; font-weight:700; margin:0 0 14px;">Key EDA Insights & Lending Risk Findings</h2>
-    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap:16px;">
-      <div style="padding:16px; background:var(--surface); border-radius:10px; border:1px solid var(--border);">
-        <div style="font-size:14px; font-weight:700; color:var(--text); margin-bottom:6px;">1. Interest Rate Burden Sensitivity</div>
-        <p style="font-size:12px; color:var(--muted); line-height:1.6; margin:0;">
-          Interest rate exhibits the highest positive linear correlation (+0.458 log-odds) with loan default. Applicants charged higher APRs face heavier payment stress.
-        </p>
-      </div>
-
-      <div style="padding:16px; background:var(--surface); border-radius:10px; border:1px solid var(--border);">
-        <div style="font-size:14px; font-weight:700; color:var(--text); margin-bottom:6px;">2. Age & Tenure Protective Buffer</div>
-        <p style="font-size:12px; color:var(--muted); line-height:1.6; margin:0;">
-          Both borrower age and months employed exhibit significant negative correlations (-0.585 and -0.337) with default, indicating established tenure strongly stabilizes repayment.
-        </p>
-      </div>
-
-      <div style="padding:16px; background:var(--surface); border-radius:10px; border:1px solid var(--border);">
-        <div style="font-size:14px; font-weight:700; color:var(--text); margin-bottom:6px;">3. Co-Signer Risk Mitigation</div>
-        <p style="font-size:12px; color:var(--muted); line-height:1.6; margin:0;">
-          Applications backed by a secondary creditworthy co-signer experience substantially lower delinquency rates across all income brackets.
-        </p>
-      </div>
-    </div>
-  </div>
-
+  <span class="badge low">0 Missing &middot; 0 Duplicates</span>
 </div>
+
+<!-- Unified KPI Strip -->
+<section class="kpi-strip">
+  <div class="kpi-cell">
+    <div class="kpi-label">Total Records</div>
+    <div class="kpi-value"><%= insights.total_records.toLocaleString() %></div>
+    <div class="kpi-meta">Source: Kaggle <code>loan-default</code></div>
+  </div>
+  <div class="kpi-cell">
+    <div class="kpi-label">Default Rate</div>
+    <div class="kpi-value" style="color:var(--high);"><%= insights.default_percentage %>%</div>
+    <div class="kpi-meta"><strong><%= insights.default_count.toLocaleString() %></strong> defaulted loans</div>
+  </div>
+  <div class="kpi-cell">
+    <div class="kpi-label">Input Features</div>
+    <div class="kpi-value"><%= insights.clean_features %></div>
+    <div class="kpi-meta">9 numerical &middot; 7 categorical</div>
+  </div>
+  <div class="kpi-cell">
+    <div class="kpi-label">Data Completeness</div>
+    <div class="kpi-value" style="color:var(--low);">100%</div>
+    <div class="kpi-meta">No imputation required</div>
+  </div>
+</section>
+
+<!-- Target Balance & Correlations -->
+<section class="grid-2-side">
+  <div class="panel">
+    <div class="panel-head">
+      <div>
+        <h2 class="card-title">Target Class Balance</h2>
+        <p class="card-subtitle">Ground-truth label split (y &isin; {0, 1}).</p>
+      </div>
+    </div>
+    <div class="panel-body">
+      <div class="stacked-bar" style="height:14px;margin-bottom:16px;">
+        <div class="stacked-seg" style="width:<%= nonDefaultPct %>%;background:var(--low);"></div>
+        <div class="stacked-seg" style="width:<%= insights.default_percentage %>%;background:var(--high);"></div>
+      </div>
+
+      <div class="kv-list">
+        <div class="kv-row">
+          <span class="k"><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--low);margin-right:8px;"></span>Non-Default (0)</span>
+          <span class="v mono"><%= insights.non_default_count.toLocaleString() %> (<%= nonDefaultPct %>%)</span>
+        </div>
+        <div class="kv-row">
+          <span class="k"><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--high);margin-right:8px;"></span>Default (1)</span>
+          <span class="v mono"><%= insights.default_count.toLocaleString() %> (<%= insights.default_percentage %>%)</span>
+        </div>
+        <div class="kv-row">
+          <span class="k">Class Imbalance Ratio</span>
+          <span class="v mono"><%= (insights.non_default_count / Math.max(insights.default_count, 1)).toFixed(2) %> : 1</span>
+        </div>
+      </div>
+
+      <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);font-size:0.78rem;color:var(--muted);line-height:1.55;">
+        Because non-defaults outnumber defaults ~7.6&times;, accuracy alone hides missed defaults. Balanced class weighting and ROC-AUC are used for model selection.
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <div>
+        <h2 class="card-title">Correlation with Default</h2>
+        <p class="card-subtitle">Pearson correlation coefficient across numerical features.</p>
+      </div>
+      <span class="badge neutral">Red = Higher Risk</span>
+    </div>
+    <div class="panel-body">
+      <div class="chart-box"><canvas id="correlationChart"></canvas></div>
+    </div>
+  </div>
+</section>
+
+<!-- Categorical Distributions -->
+<section class="grid-3">
+  <div class="panel">
+    <div class="panel-head">
+      <div>
+        <h3 class="card-title">Loan Purpose</h3>
+        <p class="card-subtitle">Application count by category.</p>
+      </div>
+    </div>
+    <div class="panel-body"><div class="chart-box sm"><canvas id="loanPurposeChart"></canvas></div></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <div>
+        <h3 class="card-title">Employment Type</h3>
+        <p class="card-subtitle">Work classification split.</p>
+      </div>
+    </div>
+    <div class="panel-body"><div class="chart-box sm"><canvas id="employmentChart"></canvas></div></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <div>
+        <h3 class="card-title">Education Level</h3>
+        <p class="card-subtitle">Highest credential attained.</p>
+      </div>
+    </div>
+    <div class="panel-body"><div class="chart-box sm"><canvas id="educationChart"></canvas></div></div>
+  </div>
+</section>
+
+<!-- Numerical Feature Summary -->
+<section class="panel section-gap">
+  <div class="panel-head">
+    <div>
+      <h2 class="card-title">Numerical Feature Profiling</h2>
+      <p class="card-subtitle">Parametric bounds, central tendency, and relative mean position.</p>
+    </div>
+    <span class="badge neutral">StandardScaler</span>
+  </div>
+
+  <div class="table-wrap">
+    <table class="dtable">
+      <thead>
+        <tr>
+          <th>Feature</th>
+          <th>Type</th>
+          <th class="num">Min</th>
+          <th class="num">Mean</th>
+          <th class="num">Median</th>
+          <th class="num">Max</th>
+          <th style="text-align:center;">Mean Position</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% Object.entries(insights.numerical_summaries).forEach(function([feat, s]) {
+             const span = (s.max - s.min) || 1;
+             const meanPct = Math.max(0, Math.min(100, ((s.mean - s.min) / span) * 100));
+        %>
+        <tr>
+          <td><code><%= feat %></code></td>
+          <td><%= feat === 'DTIRatio' || feat === 'InterestRate' ? 'Float' : 'Integer' %></td>
+          <td class="num"><%= s.min.toLocaleString() %></td>
+          <td class="num" style="font-weight:600;color:var(--text);"><%= typeof s.mean === 'number' ? s.mean.toFixed(2) : s.mean %></td>
+          <td class="num"><%= typeof s.median === 'number' ? s.median.toFixed(2) : s.median %></td>
+          <td class="num"><%= s.max.toLocaleString() %></td>
+          <td style="text-align:center;">
+            <div class="bounds-bar" title="Mean at <%= meanPct.toFixed(0) %>% of range">
+              <div class="bounds-mean" style="left:<%= meanPct.toFixed(1) %>%;"></div>
+            </div>
+          </td>
+        </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- Notebook Visual Artifacts Gallery -->
+<section class="panel">
+  <div class="panel-head">
+    <div>
+      <h2 class="card-title">Notebook Diagnostic Plots</h2>
+      <p class="card-subtitle">Pre-rendered analytical charts exported during model training.</p>
+    </div>
+    <div class="segmented-control" role="tablist" aria-label="Plot category">
+      <button type="button" class="seg-btn active" data-plot-tab="eda">EDA</button>
+      <button type="button" class="seg-btn" data-plot-tab="eval">Evaluation</button>
+      <button type="button" class="seg-btn" data-plot-tab="dist">Distributions</button>
+    </div>
+  </div>
+  <div class="panel-body">
+    <div class="plot-tabs-panel" data-plot-panel="eda">
+      <div class="plot-card">
+        <div class="plot-card-head">Correlation Heatmap</div>
+        <div class="plot-frame"><img src="/static/artifacts/plots/correlation_heatmap.png" alt="Correlation Heatmap" loading="lazy"></div>
+      </div>
+      <div class="plot-card">
+        <div class="plot-card-head">Feature Importance Ranking</div>
+        <div class="plot-frame"><img src="/static/artifacts/plots/feature_importance_ranking.png" alt="Feature Importance Ranking" loading="lazy"></div>
+      </div>
+    </div>
+
+    <div class="plot-tabs-panel" data-plot-panel="eval" style="display:none;">
+      <div class="plot-card">
+        <div class="plot-card-head">Precision-Recall Curves</div>
+        <div class="plot-frame"><img src="/static/artifacts/plots/pr_curves_comparison.png" alt="Precision-Recall Curves" loading="lazy"></div>
+      </div>
+      <div class="plot-card">
+        <div class="plot-card-head">Threshold Optimization Curve</div>
+        <div class="plot-frame"><img src="/static/artifacts/plots/threshold_optimization_curve.png" alt="Threshold Optimization Curve" loading="lazy"></div>
+      </div>
+      <div class="plot-card">
+        <div class="plot-card-head">Confusion Matrices Grid</div>
+        <div class="plot-frame"><img src="/static/artifacts/plots/confusion_matrices_grid.png" alt="Confusion Matrices Grid" loading="lazy"></div>
+      </div>
+      <div class="plot-card">
+        <div class="plot-card-head">Scratch LR Gradient Descent Loss</div>
+        <div class="plot-frame"><img src="/static/artifacts/plots/scratch_lr_loss_curve.png" alt="Scratch Logistic Regression Loss Curve" loading="lazy"></div>
+      </div>
+    </div>
+
+    <div class="plot-tabs-panel" data-plot-panel="dist" style="display:none;">
+      <div class="plot-card">
+        <div class="plot-card-head">Categorical Default Rates</div>
+        <div class="plot-frame"><img src="/static/artifacts/plots/categorical_default_rates.png" alt="Categorical Default Rates" loading="lazy"></div>
+      </div>
+      <div class="plot-card">
+        <div class="plot-card-head">Numerical Feature Histograms</div>
+        <div class="plot-frame"><img src="/static/artifacts/plots/numerical_histograms.png" alt="Numerical Histograms" loading="lazy"></div>
+      </div>
+    </div>
+  </div>
+</section>
 
 <%- include('../partials/footer', {
   extraScripts: `
 <script>
-document.addEventListener('DOMContentLoaded', function() {
+(function() {
   const insights = ${JSON.stringify(insights)};
+  const charts = [];
 
-  // 1. Target Distribution Donut Chart
-  new Chart(document.getElementById('targetDistributionChart'), {
-    type: 'doughnut',
-    data: {
-      labels: ['Non-Default (0)', 'Default (1)'],
-      datasets: [{
-        data: [insights.non_default_count, insights.default_count],
-        backgroundColor: ['#31877d', '#ef4444'],
-        borderWidth: 0,
-        cutout: '72%'
-      }]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: { legend: { display: false } }
-    }
-  });
+  function cssVar(name) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  }
 
-  // 2. Loan Purpose Chart
-  const purpLabels = Object.keys(insights.categorical_distributions.LoanPurpose);
-  const purpCounts = Object.values(insights.categorical_distributions.LoanPurpose);
+  function renderAll() {
+    while (charts.length) charts.pop().destroy();
 
-  new Chart(document.getElementById('loanPurposeChart'), {
-    type: 'bar',
-    data: {
-      labels: purpLabels,
-      datasets: [{
-        label: 'Applicants',
-        data: purpCounts,
-        backgroundColor: '#4f46e5',
-        borderRadius: 4
-      }]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: { legend: { display: false } },
-      scales: {
-        y: { beginAtZero: true, title: { display: true, text: 'Applicant Count' } }
+    const gridColor = cssVar('--chart-grid');
+    const tickColor = cssVar('--chart-tick');
+    const lowColor = cssVar('--low');
+    const highColor = cssVar('--high');
+    const brandColor = cssVar('--brand');
+
+    const corrEntries = Object.entries(insights.correlations_with_default || {})
+      .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
+
+    charts.push(new Chart(document.getElementById('correlationChart'), {
+      type: 'bar',
+      data: {
+        labels: corrEntries.map(e => e[0]),
+        datasets: [{
+          data: corrEntries.map(e => e[1]),
+          backgroundColor: corrEntries.map(e => e[1] >= 0 ? highColor : lowColor),
+          borderRadius: 3,
+          maxBarThickness: 20
+        }]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { color: tickColor, font: { size: 11 } }, grid: { color: gridColor } },
+          y: { ticks: { color: tickColor, font: { size: 11 } }, grid: { display: false } }
+        }
       }
+    }));
+
+    function catBar(id, dist) {
+      charts.push(new Chart(document.getElementById(id), {
+        type: 'bar',
+        data: {
+          labels: Object.keys(dist),
+          datasets: [{
+            data: Object.values(dist),
+            backgroundColor: brandColor,
+            borderRadius: 3,
+            maxBarThickness: 38
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: tickColor, font: { size: 10 } }, grid: { display: false } },
+            y: { beginAtZero: true, ticks: { color: tickColor, font: { size: 10 } }, grid: { color: gridColor } }
+          }
+        }
+      }));
     }
+
+    catBar('loanPurposeChart', insights.categorical_distributions.LoanPurpose);
+    catBar('employmentChart', insights.categorical_distributions.EmploymentType);
+    catBar('educationChart', insights.categorical_distributions.Education);
+  }
+
+  // Plot gallery tab switcher
+  document.querySelectorAll('[data-plot-tab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.plotTab;
+      document.querySelectorAll('[data-plot-tab]').forEach(b => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('[data-plot-panel]').forEach(p => {
+        p.style.display = p.dataset.plotPanel === target ? 'grid' : 'none';
+      });
+    });
   });
 
-  // 3. Employment Type Chart
-  const empLabels = Object.keys(insights.categorical_distributions.EmploymentType);
-  const empCounts = Object.values(insights.categorical_distributions.EmploymentType);
-
-  new Chart(document.getElementById('employmentChart'), {
-    type: 'bar',
-    data: {
-      labels: empLabels,
-      datasets: [{
-        label: 'Applicants',
-        data: empCounts,
-        backgroundColor: '#06b6d4',
-        borderRadius: 4
-      }]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: { legend: { display: false } }
-    }
-  });
-
-  // 4. Education Chart
-  const eduLabels = Object.keys(insights.categorical_distributions.Education);
-  const eduCounts = Object.values(insights.categorical_distributions.Education);
-
-  new Chart(document.getElementById('educationChart'), {
-    type: 'bar',
-    data: {
-      labels: eduLabels,
-      datasets: [{
-        label: 'Applicants',
-        data: eduCounts,
-        backgroundColor: '#10b981',
-        borderRadius: 4
-      }]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: { legend: { display: false } }
-    }
-  });
-});
+  document.addEventListener('DOMContentLoaded', renderAll);
+  window.addEventListener('loanlens:themechange', renderAll);
+})();
 </script>
   `
 }) %>

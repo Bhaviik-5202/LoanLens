@@ -1,57 +1,117 @@
-<%- include('../partials/header', { title: 'Risk Simulator — LoanLens', crumb: '<b>Risk Simulator</b>', currentPath: '/simulator' }) %>
+<%- include('../partials/header', { title: 'Sensitivity Simulator — LoanLens', crumb: '<b>Portfolio</b> / Sensitivity Simulator', currentPath: '/simulator' }) %>
 
-<div class="page-title-row">
+<div class="page-header">
   <div>
-    <h1>Risk Simulator</h1>
-    <p>Move any slider and watch the estimated default risk update in real time.</p>
+    <h1>Sensitivity Simulator</h1>
+    <p>Perturb primary borrower parameters or apply preset stress shocks to measure default probability response in real time.</p>
+  </div>
+  <div class="page-header-actions">
+    <div class="shock-bar">
+      <button type="button" class="btn-secondary btn-sm" data-shock="baseline">Baseline</button>
+      <button type="button" class="btn-secondary btn-sm" data-shock="rate">+4% APR</button>
+      <button type="button" class="btn-secondary btn-sm" data-shock="income">Income -20%</button>
+      <button type="button" class="btn-secondary btn-sm" data-shock="credit">Score -80</button>
+      <button type="button" class="btn-secondary btn-sm" data-shock="dti">DTI +0.15</button>
+    </div>
   </div>
 </div>
 
 <div class="sim-grid">
-  <div class="chart-card">
-    <div class="sim-row">
-      <div class="sim-top"><span>Credit Score</span><span class="v" id="v-CreditScore">650</span></div>
-      <input type="range" id="CreditScore" min="300" max="850" value="650" step="5">
+  <div class="panel">
+    <div class="panel-head">
+      <div>
+        <h2 class="card-title">Parameter Controls</h2>
+        <p class="card-subtitle">Adjust any slider to recompute estimated default probability.</p>
+      </div>
+      <a href="/assess" class="btn-link">Full 16-feature form &rarr;</a>
     </div>
-    <div class="sim-row">
-      <div class="sim-top"><span>Annual Income ($)</span><span class="v" id="v-Income">60,000</span></div>
-      <input type="range" id="Income" min="15000" max="200000" value="60000" step="1000">
-    </div>
-    <div class="sim-row">
-      <div class="sim-top"><span>Loan Amount ($)</span><span class="v" id="v-LoanAmount">15,000</span></div>
-      <input type="range" id="LoanAmount" min="1000" max="80000" value="15000" step="500">
-    </div>
-    <div class="sim-row">
-      <div class="sim-top"><span>Interest Rate</span><span class="v" id="v-InterestRate">12.5%</span></div>
-      <input type="range" id="InterestRate" min="1" max="35" value="12.5" step="0.5">
-    </div>
-    <div class="sim-row">
-      <div class="sim-top"><span>Debt-to-Income Ratio</span><span class="v" id="v-DTIRatio">0.35</span></div>
-      <input type="range" id="DTIRatio" min="0" max="0.8" value="0.35" step="0.01">
-    </div>
-    <div class="sim-row">
-      <div class="sim-top"><span>Employment Length (months)</span><span class="v" id="v-MonthsEmployed">24</span></div>
-      <input type="range" id="MonthsEmployed" min="0" max="300" value="24" step="1">
+    <div class="panel-body">
+      <div class="sim-row">
+        <div class="sim-top"><span>Credit Score</span><span class="v" id="v-CreditScore">650</span></div>
+        <input type="range" id="CreditScore" min="300" max="850" value="650" step="5">
+        <div class="sim-scale-labels"><span>300</span><span>575</span><span>850</span></div>
+      </div>
+
+      <div class="sim-row">
+        <div class="sim-top"><span>Annual Income ($)</span><span class="v" id="v-Income">60,000</span></div>
+        <input type="range" id="Income" min="15000" max="200000" value="60000" step="1000">
+        <div class="sim-scale-labels"><span>$15k</span><span>$100k</span><span>$200k</span></div>
+      </div>
+
+      <div class="sim-row">
+        <div class="sim-top"><span>Loan Amount ($)</span><span class="v" id="v-LoanAmount">15,000</span></div>
+        <input type="range" id="LoanAmount" min="1000" max="80000" value="15000" step="500">
+        <div class="sim-scale-labels"><span>$1k</span><span>$40k</span><span>$80k</span></div>
+      </div>
+
+      <div class="sim-row">
+        <div class="sim-top"><span>Interest Rate (APR)</span><span class="v" id="v-InterestRate">12.5%</span></div>
+        <input type="range" id="InterestRate" min="1" max="35" value="12.5" step="0.5">
+        <div class="sim-scale-labels"><span>1%</span><span>18%</span><span>35%</span></div>
+      </div>
+
+      <div class="sim-row">
+        <div class="sim-top"><span>Debt-to-Income Ratio</span><span class="v" id="v-DTIRatio">0.35</span></div>
+        <input type="range" id="DTIRatio" min="0" max="0.8" value="0.35" step="0.01">
+        <div class="sim-scale-labels"><span>0.00</span><span>0.40</span><span>0.80</span></div>
+      </div>
+
+      <div class="sim-row">
+        <div class="sim-top"><span>Employment Length (months)</span><span class="v" id="v-MonthsEmployed">24</span></div>
+        <input type="range" id="MonthsEmployed" min="0" max="300" value="24" step="1">
+        <div class="sim-scale-labels"><span>0 mo</span><span>150 mo</span><span>300 mo</span></div>
+      </div>
     </div>
   </div>
 
-  <div class="sim-result">
-    <div class="chart-card" style="text-align:center">
-      <h3 style="text-align:left">Live Estimate</h3>
-      <div style="position:relative;width:150px;height:150px;margin:10px auto 6px">
-        <svg width="150" height="150" viewBox="0 0 150 150">
-          <circle cx="75" cy="75" r="52" fill="none" stroke="var(--border)" stroke-width="12"/>
-          <circle id="simGauge" cx="75" cy="75" r="52" fill="none" stroke="var(--med)" stroke-width="12"
-            stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="326.7" transform="rotate(-90 75 75)"
-            style="transition:stroke-dashoffset .4s ease, stroke .4s ease"/>
-        </svg>
-        <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center">
-          <div id="simPct" style="font-family:var(--mono);font-size:1.9rem;font-weight:600">—</div>
-          <div style="font-size:.7rem;color:var(--muted)">Default Probability</div>
+  <div class="sticky-col">
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2 class="card-title">Estimated Risk Response</h2>
+          <p class="card-subtitle">Live simulation output</p>
+        </div>
+        <span class="risk-tag med" id="simTag">Medium Risk</span>
+      </div>
+      <div class="panel-body">
+        <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;">
+          <div>
+            <div style="font-size:0.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;">Default Probability</div>
+            <div id="simPct" class="mono" style="font-size:2.4rem;font-weight:700;letter-spacing:-0.04em;line-height:1.1;color:var(--text);">—</div>
+          </div>
+          <div id="simDelta" class="mono" style="font-size:0.78rem;color:var(--muted);text-align:right;"></div>
+        </div>
+
+        <div class="risk-scale-wrap">
+          <div class="risk-scale-track">
+            <div class="risk-zone-low"></div>
+            <div class="risk-zone-med"></div>
+            <div class="risk-zone-high"></div>
+            <div class="risk-marker" id="simMarker" style="left:35%;"></div>
+          </div>
+          <div class="risk-scale-ticks">
+            <span>0%</span>
+            <span>28%</span>
+            <span>50%</span>
+            <span>100%</span>
+          </div>
+        </div>
+
+        <div class="kv-list" style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border);">
+          <div class="kv-row">
+            <span class="k">Est. Monthly Payment (36m)</span>
+            <span class="v mono" id="simMonthly">$502</span>
+          </div>
+          <div class="kv-row">
+            <span class="k">Loan-to-Income Ratio</span>
+            <span class="v mono" id="simLti">0.25x</span>
+          </div>
+          <div class="kv-row">
+            <span class="k">Creditworthiness Index</span>
+            <span class="v mono" id="simScore">—</span>
+          </div>
         </div>
       </div>
-      <span class="risk-tag med" id="simTag" style="margin:8px 0 4px">Medium Risk</span>
-      <div id="simDelta" style="font-size:.78rem;color:var(--muted);min-height:18px;margin-top:6px"></div>
     </div>
   </div>
 </div>

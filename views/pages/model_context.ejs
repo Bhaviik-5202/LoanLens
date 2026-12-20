@@ -1,151 +1,131 @@
-<%- include('../partials/header', { title: 'Model Context & Formulation — LoanLens', crumb: '<b>Workspace</b> / Model Context', currentPath: '/model/context' }) %>
+<%- include('../partials/header', { title: 'Model Context — LoanLens', crumb: '<b>Workspace</b> / Model Context', currentPath: '/model/context' }) %>
 
-<div style="max-width: 1040px; margin: 0 auto; padding-bottom: 60px;">
-
-  <div class="page-head" style="margin-bottom: 24px;">
-    <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:16px;">
-      <div>
-        <h1 style="font-size:26px; font-weight:700; margin:0 0 6px 0;">Model Formulation & Problem Context</h1>
-        <p style="color:var(--text-muted); margin:0; font-size:14px;">
-          Architectural definition, training pipeline, and problem specifications for Loan Default Prediction.
-        </p>
-      </div>
-      <span class="badge low" style="font-size:12px; padding:6px 14px;">
-        Institutional Lending Task
-      </span>
-    </div>
+<div class="page-header">
+  <div>
+    <h1>Model Context &amp; Specification</h1>
+    <p>Problem formulation, partitioning protocol, preprocessing transformations, and 16-attribute schema dictionary.</p>
   </div>
-
-  <!-- Primary Formulation Cards Grid -->
-  <div class="metrics-row-4">
-    <div class="metric-summary-card">
-      <div style="font-size:11px; text-transform:uppercase; font-weight:700; color:var(--muted); margin-bottom:6px;">Problem Type</div>
-      <div style="font-size:20px; font-weight:700; color:var(--text); margin-bottom:4px;">Binary Classification</div>
-      <div style="font-size:12px; color:var(--muted);">Supervised Learning ($y \in \{0, 1\}$)</div>
-    </div>
-
-    <div class="metric-summary-card">
-      <div style="font-size:11px; text-transform:uppercase; font-weight:700; color:var(--muted); margin-bottom:6px;">Target Column</div>
-      <div style="font-size:20px; font-weight:700; color:var(--brand); margin-bottom:4px;"><code>Default</code></div>
-      <div style="font-size:12px; color:var(--muted);">0 = Repaid, 1 = Defaulted</div>
-    </div>
-
-    <div class="metric-summary-card">
-      <div style="font-size:11px; text-transform:uppercase; font-weight:700; color:var(--muted); margin-bottom:6px;">Dataset Size</div>
-      <div style="font-size:20px; font-weight:700; color:var(--text); margin-bottom:4px;">255,347 Records</div>
-      <div style="font-size:12px; color:var(--muted);">Kaggle Banking Default Corpus</div>
-    </div>
-
-    <div class="metric-summary-card">
-      <div style="font-size:11px; text-transform:uppercase; font-weight:700; color:var(--muted); margin-bottom:6px;">Feature Dimensions</div>
-      <div style="font-size:20px; font-weight:700; color:var(--text); margin-bottom:4px;">16 &rarr; 24 Columns</div>
-      <div style="font-size:12px; color:var(--muted);">9 Continuous + 15 One-Hot Dummies</div>
-    </div>
-  </div>
-
-  <!-- Context Narrative Card -->
-  <div class="card" style="padding:28px; margin-bottom:28px;">
-    <h2 style="font-size:18px; font-weight:700; margin:0 0 12px;">Problem Statement & Business Objective</h2>
-    <p style="font-size:14px; color:var(--muted); line-height:1.7; margin:0 0 16px;">
-      Financial lending institutions disburse tens of thousands of credit facilities annually. A non-negligible fraction of borrowers experience financial insolvency or delinquency, causing Non-Performing Assets (NPAs) and capital write-offs. The goal of this machine learning system is to classify whether an applicant presents an unacceptable probability of default prior to capital deployment.
-    </p>
-    <p style="font-size:14px; color:var(--muted); line-height:1.7; margin:0;">
-      Rather than relying purely on blunt bureau thresholds (e.g. FICO cutoffs), LoanLens evaluates a multivariate vector of borrower liquidity (DTI ratio, income), leverage (loan principal, interest burden), and stability (employment tenure, collateral, co-signer presence).
-    </p>
-  </div>
-
-  <!-- Preprocessing & Partitioning Split -->
-  <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-bottom:28px;">
-    <div class="card" style="padding:24px;">
-      <h3 style="font-size:16px; font-weight:700; margin:0 0 14px;">Data Partitioning & Class Balance</h3>
-      <div style="display:flex; flex-direction:column; gap:12px; font-size:13px;">
-        <div style="display:flex; justify-content:space-between; padding-bottom:10px; border-bottom:1px solid var(--border);">
-          <span style="color:var(--muted);">Training Partition (80%)</span>
-          <span style="font-weight:600;">204,277 Applications</span>
-        </div>
-        <div style="display:flex; justify-content:space-between; padding-bottom:10px; border-bottom:1px solid var(--border);">
-          <span style="color:var(--muted);">Held-Out Test Partition (20%)</span>
-          <span style="font-weight:600;">51,070 Applications</span>
-        </div>
-        <div style="display:flex; justify-content:space-between; padding-bottom:10px; border-bottom:1px solid var(--border);">
-          <span style="color:var(--muted);">Class Distribution</span>
-          <span style="font-weight:600;">88.4% Non-Default / 11.6% Default</span>
-        </div>
-        <div style="display:flex; justify-content:space-between;">
-          <span style="color:var(--muted);">Evaluation Scheme</span>
-          <span style="font-weight:600; color:var(--brand);">5-Fold Stratified Cross-Validation</span>
-        </div>
-      </div>
-    </div>
-
-    <div class="card" style="padding:24px;">
-      <h3 style="font-size:16px; font-weight:700; margin:0 0 14px;">Preprocessing & Transformation Protocol</h3>
-      <ul style="margin:0; padding-left:18px; font-size:13px; color:var(--muted); line-height:1.7;">
-        <li><strong>StandardScaler Normalization:</strong> Applied to all continuous numerical attributes (Age, Income, LoanAmount, CreditScore, MonthsEmployed, NumCreditLines, InterestRate, LoanTerm, DTIRatio) to guarantee zero mean ($\mu=0$) and unit variance ($\sigma=1$).</li>
-        <li><strong>One-Hot Dummy Encoding:</strong> Categoricals (Education, EmploymentType, MaritalStatus, LoanPurpose, HasMortgage, HasDependents, HasCoSigner) encoded using <code>drop_first=True</code> to eliminate multicollinearity.</li>
-        <li><strong>Identifier Pruning:</strong> Unique ID column <code>LoanID</code> dropped as non-predictive surrogate index.</li>
-      </ul>
-    </div>
-  </div>
-
-  <!-- SOP Requirement: Scratch Implementation Spotlight -->
-  <div class="card" style="padding:24px; border-left:4px solid var(--brand); margin-bottom:28px;">
-    <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px; margin-bottom:10px;">
-      <div>
-        <span class="badge" style="background:rgba(2,132,199,0.15); color:#0284c7; margin-bottom:6px;">ML Project SOP Section 4 Compliance</span>
-        <h3 style="font-size:16px; font-weight:700; margin:0;">Scratch Algorithm Implementation: Logistic Regression via Gradient Descent</h3>
-      </div>
-      <span style="font-size:12px; font-weight:600; color:var(--brand);">NumPy Only (Zero Scikit-Learn)</span>
-    </div>
-    <p style="font-size:13px; color:var(--muted); line-height:1.6; margin:0 0 12px;">
-      As mandated by the ML Project Standard Operating Procedure, at least one algorithm is implemented strictly from fundamental mathematics. The custom gradient descent optimizer minimizes the binary cross-entropy loss:
-    </p>
-    <div style="background:var(--surface); padding:12px 16px; border-radius:8px; font-family:var(--mono); font-size:12px; color:var(--text); margin-bottom:12px;">
-      J(w, b) = - (1 / m) &sum; [ y<sup>(i)</sup> log(&sigma;(z<sup>(i)</sup>)) + (1 - y<sup>(i)</sup>) log(1 - &sigma;(z<sup>(i)</sup>)) ]
-    </div>
-    <p style="font-size:12px; color:var(--muted); margin:0;">
-      Verified with mini-batch gradient descent (converging at epoch 301, &Delta;L &lt; 10<sup>-6</sup>), achieving a test accuracy of 88.52% and ROC-AUC of 0.7530 (matching scikit-learn unweighted within 0.0001 AUC with weight correlation r = 0.9946).
-    </p>
-  </div>
-
-  <!-- Feature Schema Table -->
-  <div class="card" style="padding:24px;">
-    <h2 style="font-size:18px; font-weight:700; margin:0 0 6px;">Feature Schema & Attribute Dictionary</h2>
-    <p style="font-size:13px; color:var(--muted); margin:0 0 18px;">All 16 features supplied to the preprocessor and model estimators.</p>
-
-    <div class="table-wrap">
-      <table class="dtable">
-        <thead>
-          <tr>
-            <th>Feature Name</th>
-            <th>Data Type</th>
-            <th>Type Classification</th>
-            <th>Scaling / Encoding</th>
-            <th>Domain Description</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr><td><code>Age</code></td><td>Integer</td><td>Numerical Continuous</td><td>StandardScaler</td><td>Borrower age in years (18 to 69)</td></tr>
-          <tr><td><code>Income</code></td><td>Integer</td><td>Numerical Continuous</td><td>StandardScaler</td><td>Annual verified earnings ($15,000 to $149,999)</td></tr>
-          <tr><td><code>LoanAmount</code></td><td>Integer</td><td>Numerical Continuous</td><td>StandardScaler</td><td>Requested loan principal ($5,000 to $249,999)</td></tr>
-          <tr><td><code>CreditScore</code></td><td>Integer</td><td>Numerical Discrete</td><td>StandardScaler</td><td>Bureau credit risk score (300 to 849)</td></tr>
-          <tr><td><code>MonthsEmployed</code></td><td>Integer</td><td>Numerical Continuous</td><td>StandardScaler</td><td>Current employer tenure in months (0 to 119)</td></tr>
-          <tr><td><code>NumCreditLines</code></td><td>Integer</td><td>Numerical Discrete</td><td>StandardScaler</td><td>Number of open active revolving accounts (1 to 4)</td></tr>
-          <tr><td><code>InterestRate</code></td><td>Float</td><td>Numerical Continuous</td><td>StandardScaler</td><td>Annualized interest percentage (2.0% to 25.0%)</td></tr>
-          <tr><td><code>LoanTerm</code></td><td>Integer</td><td>Numerical Discrete</td><td>StandardScaler</td><td>Amortization horizon in months (12 to 60)</td></tr>
-          <tr><td><code>DTIRatio</code></td><td>Float</td><td>Numerical Ratio</td><td>StandardScaler</td><td>Monthly debt divided by gross income (0.10 to 0.90)</td></tr>
-          <tr><td><code>Education</code></td><td>Object</td><td>Categorical Nominal</td><td>One-Hot (drop_first)</td><td>High School, Bachelor's, Master's, PhD</td></tr>
-          <tr><td><code>EmploymentType</code></td><td>Object</td><td>Categorical Nominal</td><td>One-Hot (drop_first)</td><td>Full-time, Part-time, Self-employed, Unemployed</td></tr>
-          <tr><td><code>MaritalStatus</code></td><td>Object</td><td>Categorical Nominal</td><td>One-Hot (drop_first)</td><td>Single, Married, Divorced</td></tr>
-          <tr><td><code>HasMortgage</code></td><td>Object</td><td>Categorical Binary</td><td>One-Hot (Yes/No)</td><td>Whether applicant maintains real estate mortgage</td></tr>
-          <tr><td><code>HasDependents</code></td><td>Object</td><td>Categorical Binary</td><td>One-Hot (Yes/No)</td><td>Whether borrower has financial dependents</td></tr>
-          <tr><td><code>LoanPurpose</code></td><td>Object</td><td>Categorical Nominal</td><td>One-Hot (drop_first)</td><td>Auto, Business, Education, Home, Other</td></tr>
-          <tr><td><code>HasCoSigner</code></td><td>Object</td><td>Categorical Binary</td><td>One-Hot (Yes/No)</td><td>Whether secondary guarantor co-signs debt</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
-
+  <span class="badge neutral">Binary Classification</span>
 </div>
+
+<section class="kpi-strip">
+  <div class="kpi-cell">
+    <div class="kpi-label">Task Type</div>
+    <div class="kpi-value text-val">Binary Classification</div>
+    <div class="kpi-meta">Supervised (y &isin; {0, 1})</div>
+  </div>
+  <div class="kpi-cell">
+    <div class="kpi-label">Target Variable</div>
+    <div class="kpi-value"><code>Default</code></div>
+    <div class="kpi-meta">0 = Repaid &middot; 1 = Defaulted</div>
+  </div>
+  <div class="kpi-cell">
+    <div class="kpi-label">Dataset Corpus</div>
+    <div class="kpi-value">255,347</div>
+    <div class="kpi-meta">Kaggle banking default records</div>
+  </div>
+  <div class="kpi-cell">
+    <div class="kpi-label">Feature Dimensions</div>
+    <div class="kpi-value">16 &rarr; 24</div>
+    <div class="kpi-meta">9 scaled + 15 one-hot encoded</div>
+  </div>
+</section>
+
+<section class="grid-2-main">
+  <div class="panel">
+    <div class="panel-head">
+      <h2 class="card-title">Problem Statement &amp; Objective</h2>
+    </div>
+    <div class="panel-body">
+      <p style="font-size:0.86rem;color:var(--text-secondary);line-height:1.68;margin:0 0 12px;">
+        Lending institutions evaluate thousands of consumer credit applications where a minority of borrowers experience delinquency or insolvency, generating non-performing assets and credit losses. LoanLens estimates default probability prior to origination.
+      </p>
+      <p style="font-size:0.86rem;color:var(--text-secondary);line-height:1.68;margin:0;">
+        Rather than applying isolated FICO cutoffs, the model scores a multivariate vector combining liquidity (DTI, income), leverage (principal, interest rate), and stability (tenure, mortgage, co-signer).
+      </p>
+
+      <div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--border);">
+        <div class="section-label">Train / Test Stratified Split (80 / 20)</div>
+        <div class="stacked-bar" style="height:12px;">
+          <div class="stacked-seg" style="width:80%;background:var(--brand);"></div>
+          <div class="stacked-seg" style="width:20%;background:var(--chart-secondary);"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:0.74rem;color:var(--muted);margin-top:8px;">
+          <span><strong style="color:var(--brand);">Training:</strong> 204,277 rows (80%)</span>
+          <span><strong style="color:var(--text-secondary);">Holdout Test:</strong> 51,070 rows (20%)</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <h2 class="card-title">Preprocessing Specification</h2>
+    </div>
+    <div class="panel-body">
+      <div class="kv-list">
+        <div class="kv-row"><span class="k">Numerical Scaling</span><span class="v">StandardScaler (&mu;=0, &sigma;=1)</span></div>
+        <div class="kv-row"><span class="k">Categorical Encoding</span><span class="v">OneHotEncoder (drop_first)</span></div>
+        <div class="kv-row"><span class="k">Dropped Columns</span><span class="v"><code>LoanID</code></span></div>
+        <div class="kv-row"><span class="k">Cross-Validation</span><span class="v">5-Fold Stratified</span></div>
+        <div class="kv-row"><span class="k">Class Distribution</span><span class="v mono">88.4% / 11.6%</span></div>
+        <div class="kv-row"><span class="k">Artifact</span><span class="v"><code>preprocessor.pkl</code></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="callout callout-info section-gap">
+  <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
+    <h3 class="card-title">Scratch Implementation: Logistic Regression (Pure NumPy)</h3>
+    <span class="mono" style="font-size:0.74rem;color:var(--info);font-weight:600;">Zero Scikit-Learn</span>
+  </div>
+  <p style="font-size:0.82rem;color:var(--muted);margin:0;">
+    Mini-batch gradient descent minimizes binary cross-entropy loss to convergence at epoch 301 (&Delta;L &lt; 10<sup>-6</sup>), yielding 88.52% accuracy and 0.7530 ROC-AUC (weight correlation <strong>r = 0.9946</strong> vs. scikit-learn).
+  </p>
+  <div class="formula-block">
+    J(w, b) = -(1 / m) &Sigma; [ y<sup>(i)</sup> log(&sigma;(z<sup>(i)</sup>)) + (1 - y<sup>(i)</sup>) log(1 - &sigma;(z<sup>(i)</sup>)) ]
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <div>
+      <h2 class="card-title">Feature Schema &amp; Attribute Dictionary</h2>
+      <p class="card-subtitle">All 16 raw input columns supplied to the preprocessor.</p>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="dtable">
+      <thead>
+        <tr>
+          <th>Feature</th>
+          <th>Data Type</th>
+          <th>Category</th>
+          <th>Transformation</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><code>Age</code></td><td>Integer</td><td>Continuous</td><td>StandardScaler</td><td>Borrower age in years (18–69)</td></tr>
+        <tr><td><code>Income</code></td><td>Integer</td><td>Continuous</td><td>StandardScaler</td><td>Annual verified earnings ($15,000–$149,999)</td></tr>
+        <tr><td><code>LoanAmount</code></td><td>Integer</td><td>Continuous</td><td>StandardScaler</td><td>Requested loan principal ($5,000–$249,999)</td></tr>
+        <tr><td><code>CreditScore</code></td><td>Integer</td><td>Discrete</td><td>StandardScaler</td><td>Bureau credit score (300–849)</td></tr>
+        <tr><td><code>MonthsEmployed</code></td><td>Integer</td><td>Continuous</td><td>StandardScaler</td><td>Current employer tenure in months (0–119)</td></tr>
+        <tr><td><code>NumCreditLines</code></td><td>Integer</td><td>Discrete</td><td>StandardScaler</td><td>Open active revolving credit lines (1–4)</td></tr>
+        <tr><td><code>InterestRate</code></td><td>Float</td><td>Continuous</td><td>StandardScaler</td><td>Annualized interest rate (2.0%–25.0%)</td></tr>
+        <tr><td><code>LoanTerm</code></td><td>Integer</td><td>Discrete</td><td>StandardScaler</td><td>Amortization horizon in months (12–60)</td></tr>
+        <tr><td><code>DTIRatio</code></td><td>Float</td><td>Ratio</td><td>StandardScaler</td><td>Monthly debt / gross monthly income (0.10–0.90)</td></tr>
+        <tr><td><code>Education</code></td><td>String</td><td>Nominal</td><td>One-Hot (drop_first)</td><td>High School, Bachelor's, Master's, PhD</td></tr>
+        <tr><td><code>EmploymentType</code></td><td>String</td><td>Nominal</td><td>One-Hot (drop_first)</td><td>Full-time, Part-time, Self-employed, Unemployed</td></tr>
+        <tr><td><code>MaritalStatus</code></td><td>String</td><td>Nominal</td><td>One-Hot (drop_first)</td><td>Single, Married, Divorced</td></tr>
+        <tr><td><code>HasMortgage</code></td><td>String</td><td>Binary</td><td>One-Hot (Yes/No)</td><td>Active real estate mortgage on file</td></tr>
+        <tr><td><code>HasDependents</code></td><td>String</td><td>Binary</td><td>One-Hot (Yes/No)</td><td>Financially dependent household members</td></tr>
+        <tr><td><code>LoanPurpose</code></td><td>String</td><td>Nominal</td><td>One-Hot (drop_first)</td><td>Auto, Business, Education, Home, Other</td></tr>
+        <tr><td><code>HasCoSigner</code></td><td>String</td><td>Binary</td><td>One-Hot (Yes/No)</td><td>Secondary guarantor backing repayment</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
 
 <%- include('../partials/footer') %>

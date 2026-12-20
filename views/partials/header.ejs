@@ -1,17 +1,23 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title><%= typeof title !== 'undefined' ? title : 'Loan Default Prediction — Institutional Credit Risk Scoring Engine' %></title>
-<meta name="description" content="Institutional Credit Risk Scoring Engine with interactive borrower risk assessment, ML benchmark analytics, and simulation.">
-<meta property="og:title" content="<%= typeof title !== 'undefined' ? title : 'Loan Default Prediction — Institutional Credit Risk Scoring Engine' %>">
-<meta property="og:description" content="Institutional Credit Risk Scoring Engine with interactive borrower risk assessment, ML benchmark analytics, and simulation.">
+<title><%= typeof title !== 'undefined' ? title : 'LoanLens — Credit Risk Intelligence' %></title>
+<meta name="description" content="Institutional Credit Risk Scoring Engine with interactive borrower risk assessment, ML benchmark analytics, and sensitivity simulation.">
+<meta property="og:title" content="<%= typeof title !== 'undefined' ? title : 'LoanLens — Credit Risk Intelligence' %>">
+<meta property="og:description" content="Institutional Credit Risk Scoring Engine with interactive borrower risk assessment, ML benchmark analytics, and sensitivity simulation.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/css/app.css">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
   (function () {
-    var saved = localStorage.getItem('loanlens-theme') || localStorage.getItem('loanml-theme') || 'light';
+    var saved = localStorage.getItem('loanlens-theme') || localStorage.getItem('loanml-theme');
+    if (!saved) {
+      saved = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
     document.documentElement.setAttribute('data-theme', saved);
   })();
 </script>
@@ -20,78 +26,128 @@
 
 <a class="skip-link" href="#main-content">Skip to main content</a>
 
-<div class="shell">
+<div class="app-shell">
 
-  <div class="sb-backdrop" id="sbBackdrop" hidden></div>
+  <!-- Sticky Glass Topbar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <button class="mobile-menu-btn" id="sbToggle" type="button" aria-label="Open navigation" aria-controls="mobileDrawer" aria-expanded="false">
+          <%- icon('menu', 18) %>
+        </button>
 
-  <aside class="sidebar" id="sidebar" aria-label="Primary">
-    <a class="sb-head" href="/overview">
-      <div class="sb-logo-icon" aria-hidden="true">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="9"/>
-          <path d="M9 12c1.5 2 4.5 2 6 0"/>
-          <path d="M12 7v1"/>
-        </svg>
-      </div>
-      <div class="sb-brand-text">
-        <span class="sb-brand-name">LoanLens</span>
-        <span class="sb-brand-sub">RISK INTELLIGENCE</span>
-      </div>
-    </a>
-
-    <nav class="sb-nav">
-      <% for (const group of nav) { %>
-      <div class="sb-group">
-        <div class="sb-group-label"><%= group.group %></div>
-        <% for (const item of group.items) { %>
-        <a class="sb-item <%= currentPath === item.route || (item.route === '/overview' && currentPath === '/') || (item.route === '/assess' && currentPath === '/predict') ? 'active' : '' %>" href="<%= item.route %>" <% if (currentPath === item.route) { %>aria-current="page"<% } %>>
-          <%- icon(item.icon) %>
-          <span><%= item.label %></span>
-          <% if (currentPath === item.route || (item.route === '/overview' && currentPath === '/') || (item.route === '/assess' && currentPath === '/predict')) { %>
-            <span class="active-dot" aria-hidden="true"></span>
-          <% } %>
-          <% if (item.status === 'soon') { %><span class="soon">Soon</span><% } %>
+        <a class="brand" href="/overview">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <path d="M9 12l2 2 4-4"/>
+            </svg>
+          </span>
+          <span class="brand-text">
+            <span class="brand-name">LoanLens</span>
+            <span class="brand-sub">Risk Intelligence</span>
+          </span>
         </a>
-        <% } %>
       </div>
+
+      <!-- Desktop Horizontal Pill Navigation -->
+      <nav class="desktop-nav" aria-label="Primary">
+        <%
+          const flatNav = nav.reduce((acc, g) => acc.concat(g.items), []);
+          const shortLabels = {
+            overview: 'Overview',
+            assess: 'Assess',
+            context: 'Context',
+            comparison: 'Compare',
+            insights: 'Insights',
+            details: 'Models',
+            history: 'History',
+            simulator: 'Simulator'
+          };
+          for (const item of flatNav) {
+            const isActive =
+              currentPath === item.route ||
+              (item.route === '/overview' && currentPath === '/') ||
+              (item.route === '/assess' && currentPath === '/predict');
+        %>
+          <a class="nav-link <%= isActive ? 'active' : '' %>" href="<%= item.route %>" <% if (isActive) { %>aria-current="page"<% } %>>
+            <%- icon(item.icon, 14) %>
+            <span><%= shortLabels[item.key] || item.label %></span>
+          </a>
+        <% } %>
+      </nav>
+
+      <!-- Right Controls -->
+      <div class="topbar-actions">
+        <span class="status-pill" id="apiStatusPill" title="Live Flask ML backend status">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="apiStatusText">ML Ready</span>
+        </span>
+
+        <button class="theme-toggle" id="themeBtn" type="button" aria-label="Toggle dark/light theme" title="Toggle theme"></button>
+
+        <a class="btn-primary btn-sm" href="/assess" style="height:32px;padding:0 12px;">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span class="topbar-cta-label">Assess Risk</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile Slide-Over Drawer -->
+  <div class="drawer-backdrop" id="sbBackdrop" hidden></div>
+  <aside class="mobile-drawer" id="mobileDrawer" aria-label="Mobile Navigation" aria-hidden="true">
+    <div class="drawer-head">
+      <a class="brand" href="/overview">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="M9 12l2 2 4-4"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">LoanLens</span>
+          <span class="brand-sub">Risk Intelligence</span>
+        </span>
+      </a>
+      <button class="theme-toggle" id="drawerClose" type="button" aria-label="Close navigation">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <nav class="drawer-nav">
+      <% for (const group of nav) { %>
+        <div>
+          <div class="drawer-group-label"><%= group.group %></div>
+          <% for (const item of group.items) {
+               const isActive =
+                 currentPath === item.route ||
+                 (item.route === '/overview' && currentPath === '/') ||
+                 (item.route === '/assess' && currentPath === '/predict');
+          %>
+            <a class="drawer-item <%= isActive ? 'active' : '' %>" href="<%= item.route %>" <% if (isActive) { %>aria-current="page"<% } %>>
+              <%- icon(item.icon, 16) %>
+              <span><%= item.label %></span>
+            </a>
+          <% } %>
+        </div>
       <% } %>
     </nav>
 
-    <div class="sidebar-bottom">
-      <div class="api-service-card">
-        <div class="api-service-head">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l2 8 4-16 2 8h6"/></svg>
-          <span>API Service</span>
-        </div>
-        <div class="api-service-status">
-          <span class="live-pulse-dot" aria-hidden="true"></span>
-          <span>Status: Ready</span>
-        </div>
+    <div class="drawer-footer">
+      <div class="status-pill" style="display:inline-flex;justify-content:center;">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span>Logistic Regression &middot; Active</span>
       </div>
-
-      <a href="/overview" class="reviewer-link">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-        <span>Reviewer Workspace</span>
-      </a>
+      <a class="btn-primary" href="/assess" style="width:100%;">New Risk Assessment</a>
     </div>
   </aside>
 
-  <div class="main">
-    <div class="topbar">
-      <div style="display:flex;align-items:center;gap:var(--space-4)">
-        <button class="icon-btn sb-toggle" id="sbToggle" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false"><%- icon('menu') %></button>
-        <div class="topbar-pill">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="6" y1="20" x2="6" y2="11"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="18" y1="20" x2="18" y2="15"/></svg>
-          <span>Student ML project / lending risk review</span>
-        </div>
+  <!-- Main Workspace -->
+  <main class="main-content" id="main-content" tabindex="-1">
+    <% if (typeof crumb !== 'undefined' && crumb) { %>
+      <div class="crumb-bar">
+        <div><%- crumb %></div>
+        <span class="mono" style="font-size:0.72rem;color:var(--muted);">L2 Logistic Regression &middot; ROC-AUC 0.7532 &middot; n = 255,347</span>
       </div>
-      <div class="topbar-actions">
-        <button class="icon-btn" id="themeBtn" type="button" aria-label="Toggle color theme"></button>
-        <a class="btn-primary" href="/assess" style="display:inline-flex;align-items:center;gap:6px;">
-          <span>Run assessment</span>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
-        </a>
-      </div>
-    </div>
-
-    <div class="page-body" id="main-content" tabindex="-1">
+    <% } %>

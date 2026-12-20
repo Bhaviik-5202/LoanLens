@@ -1,17 +1,21 @@
 /**
- * LoanLens — Assessment Form & Result Controller
- * Manages form validation, preset loading, simulation through prediction service abstraction, and rendering result UI.
+ * LoanLens — Borrower Risk Assessment Controller
+ * Live derived ratios, validation, presets, inline error handling, and explainable result UI.
  */
 
 (function () {
   const form = document.getElementById("assessmentForm");
+  const formLayout = document.getElementById("formLayout");
   const runBtn = document.getElementById("runAssessmentBtn");
   const resetBtn = document.getElementById("resetBtn");
   const loadingView = document.getElementById("loadingView");
   const resultView = document.getElementById("resultView");
-  const formCard = document.getElementById("formCard");
+  const errorBanner = document.getElementById("formErrorBanner");
+  const errorText = document.getElementById("formErrorText");
+  const dismissErrorBtn = document.getElementById("dismissErrorBtn");
 
-  // Sample Presets for easy reviewer testing
+  if (!form) return;
+
   const presets = {
     prime: {
       Name: "Eleanor Vance",
@@ -72,12 +76,82 @@
     },
   };
 
-  // Wire presets buttons
+  function showError(msg) {
+    if (errorBanner && errorText) {
+      errorText.textContent = msg;
+      errorBanner.classList.add("visible");
+      errorBanner.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }
+
+  function hideError() {
+    if (errorBanner) errorBanner.classList.remove("visible");
+  }
+
+  if (dismissErrorBtn) dismissErrorBtn.addEventListener("click", hideError);
+
+  function calcMonthlyPayment(principal, aprPct, months) {
+    if (!principal || !months || months <= 0) return 0;
+    const r = (aprPct / 100) / 12;
+    if (r === 0) return principal / months;
+    return (principal * r * Math.pow(1 + r, months)) / (Math.pow(1 + r, months) - 1);
+  }
+
+  function updateSnapshot() {
+    const data = Object.fromEntries(new FormData(form).entries());
+    const name = (data.Name || "").trim() || "Unnamed Applicant";
+    const income = Number(data.Income) || 0;
+    const loan = Number(data.LoanAmount) || 0;
+    const apr = Number(data.InterestRate) || 0;
+    const term = Number(data.LoanTerm) || 36;
+    const score = Number(data.CreditScore) || 0;
+    const dti = Number(data.DTIRatio) || 0;
+
+    const monthly = calcMonthlyPayment(loan, apr, term);
+    const totalInterest = Math.max(0, monthly * term - loan);
+    const lti = income > 0 ? (loan / income).toFixed(2) + "x" : "—";
+    const pti = income > 0 ? ((monthly / (income / 12)) * 100).toFixed(1) + "%" : "—";
+
+    let band = "Subprime";
+    let bandClass = "high";
+    if (score >= 740) { band = "Prime"; bandClass = "low"; }
+    else if (score >= 670) { band = "Good"; bandClass = "low"; }
+    else if (score >= 600) { band = "Near Prime"; bandClass = "med"; }
+
+    const mitigants = [];
+    if (data.HasMortgage === "Yes") mitigants.push("Mortgage");
+    if (data.HasCoSigner === "Yes") mitigants.push("Co-Signer");
+
+    const setText = (id, val) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = val;
+    };
+
+    setText("snapName", name);
+    setText("snapMonthly", monthly > 0 ? "$" + Math.round(monthly).toLocaleString() : "—");
+    setText("snapInterest", totalInterest > 0 ? "$" + Math.round(totalInterest).toLocaleString() : "$0");
+    setText("snapLti", lti);
+    setText("snapPti", pti);
+    setText("snapScore", score > 0 ? score + " / 850" : "—");
+    setText("snapDti", dti.toFixed(2));
+    setText("snapMitigants", mitigants.length ? mitigants.join(", ") : "None");
+
+    const bandEl = document.getElementById("snapCreditBand");
+    if (bandEl) {
+      bandEl.textContent = band;
+      bandEl.className = "badge " + bandClass;
+    }
+  }
+
+  form.addEventListener("input", updateSnapshot);
+  form.addEventListener("change", updateSnapshot);
+
   document.querySelectorAll("[data-preset]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const key = btn.dataset.preset;
-      const data = presets[key];
+      const data = presets[btn.dataset.preset];
       if (!data) return;
+
+      document.querySelectorAll("[data-preset]").forEach((b) => b.classList.toggle("active", b === btn));
 
       Object.entries(data).forEach(([field, val]) => {
         const input = form.elements[field];
@@ -90,15 +164,15 @@
         }
       });
 
-      // Clear previous validation errors
       form.querySelectorAll(".field.err").forEach((el) => el.classList.remove("err"));
+      hideError();
+      updateSnapshot();
     });
   });
 
   function validateForm() {
     let isValid = true;
-    const requiredInputs = form.querySelectorAll("input[required], select[required]");
-    requiredInputs.forEach((el) => {
+    form.querySelectorAll("input[required], select[required]").forEach((el) => {
       const field = el.closest(".field");
       if (!el.value || el.value.trim() === "") {
         if (field) field.classList.add("err");
@@ -107,47 +181,40 @@
         if (field) field.classList.remove("err");
       }
     });
-
     return isValid;
   }
 
   const loadingSteps = [
-    "Validating borrower credentials and limits...",
-    "Applying StandardScaler normalization ($\mu=0, \sigma=1$)...",
-    "Encoding categorical features into 24 model inputs...",
-    "Querying HistGradientBoosting ensemble probability...",
-    "Calculating Shapley/Permutation factor attributions...",
-    "Synthesizing institutional underwriting recommendations...",
+    "Validating borrower attributes and bounds",
+    "Applying StandardScaler normalization (μ = 0, σ = 1)",
+    "Encoding categorical fields into 24D feature vector",
+    "Running L2 Logistic Regression probability estimate",
+    "Computing standardized log-odds factor attribution",
   ];
 
   function runAssessment() {
+    hideError();
     if (!validateForm()) {
       const firstErr = form.querySelector(".field.err");
       if (firstErr) firstErr.scrollIntoView({ behavior: "smooth", block: "center" });
+      showError("Please complete all required borrower attributes highlighted below.");
       return;
     }
 
-    const formData = new FormData(form);
-    const payload = Object.fromEntries(formData.entries());
+    const payload = Object.fromEntries(new FormData(form).entries());
 
-    // Show loading view
-    formCard.style.display = "none";
+    if (formLayout) formLayout.style.display = "none";
     resultView.style.display = "none";
     loadingView.style.display = "block";
     loadingView.scrollIntoView({ behavior: "smooth", block: "start" });
 
     loadingView.innerHTML = `
-      <div style="text-align:center; padding:50px 20px;">
-        <div class="analysis-ring" style="width:68px; height:68px; margin:0 auto 20px;">
-          <svg width="68" height="68" viewBox="0 0 76 76">
-            <circle cx="38" cy="38" r="32" fill="none" stroke="var(--border)" stroke-width="5"/>
-            <circle cx="38" cy="38" r="32" fill="none" stroke="var(--brand)" stroke-width="5" stroke-linecap="round" stroke-dasharray="140 200"/>
-          </svg>
-        </div>
-        <h3 style="font-size:18px; font-weight:700; margin:0 0 6px;">Analyzing borrower profile...</h3>
-        <p style="font-size:13px; color:var(--muted); margin:0 0 24px;">Running calibrated inference against 255,347 baseline lending records</p>
-        <div class="analysis-lines" style="max-width:380px; margin:0 auto;">
-          ${loadingSteps.map((txt, i) => `<div class="analysis-line" id="load-step-${i}"><span class="chk"></span>${txt}</div>`).join("")}
+      <div class="analysis-box">
+        <div class="spinner" aria-hidden="true"></div>
+        <h3 style="font-size:1rem;font-weight:650;margin:0 0 4px;">Scoring borrower profile</h3>
+        <p style="font-size:0.8rem;color:var(--muted);margin:0;">Evaluating against 255,347 baseline credit records</p>
+        <div class="analysis-lines">
+          ${loadingSteps.map((txt, i) => `<div class="analysis-line" id="load-step-${i}"><span class="chk"></span><span>${txt}</span></div>`).join("")}
         </div>
       </div>
     `;
@@ -164,7 +231,7 @@
         return;
       }
       stepIdx++;
-    }, 280);
+    }, 200);
   }
 
   function submitPayload(payload) {
@@ -175,14 +242,14 @@
     })
       .then(async (res) => {
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Assessment failed");
+        if (!res.ok) throw new Error(data.message || data.error || "Assessment failed");
         return data;
       })
       .then(renderResultUI)
       .catch((err) => {
         loadingView.style.display = "none";
-        formCard.style.display = "block";
-        alert("Assessment error: " + err.message);
+        if (formLayout) formLayout.style.display = "";
+        showError("Assessment error: " + err.message);
       });
   }
 
@@ -193,133 +260,123 @@
 
     const isHigh = res.risk_level === "High";
     const isMed = res.risk_level === "Medium";
-    const colorVar = isHigh ? "var(--high)" : isMed ? "var(--med)" : "var(--low)";
     const badgeClass = isHigh ? "high" : isMed ? "med" : "low";
-
-    const probPct = typeof res.probability === "number" && res.probability <= 1.0 
-      ? Math.round(res.probability * 1000) / 10 
-      : (typeof res.probability === "number" ? res.probability : 24.0);
-    const circ = 2 * Math.PI * 54;
-    const offset = circ * (1 - probPct / 100);
-    const predTitle = typeof res.prediction === "number" 
-      ? (res.prediction === 1 ? "Likely to Default" : "Likely to Repay") 
+    const probPct = typeof res.probability === "number" && res.probability <= 1.0
+      ? Math.round(res.probability * 1000) / 10
+      : (typeof res.probability === "number" ? res.probability : 0);
+    const markerPos = Math.max(0, Math.min(100, probPct));
+    const predTitle = typeof res.prediction === "number"
+      ? (res.prediction === 1 ? "Elevated Default Risk" : "Likely to Repay")
       : (res.prediction || "Assessment Complete");
+    const factors = Array.isArray(res.factors) ? res.factors : [];
 
     resultView.innerHTML = `
-      <div class="card" style="padding:32px; box-shadow:var(--shadow-2);">
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:20px; padding-bottom:24px; border-bottom:1px solid var(--border); margin-bottom:28px;">
+      <div class="panel section-gap">
+        <div class="panel-head">
           <div>
-            <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
-              <span class="badge ${badgeClass}" style="font-size:12px; font-weight:700; padding:6px 14px;">
-                RISK LEVEL: ${res.risk_level.toUpperCase()}
-              </span>
-              <span style="font-size:12px; color:var(--muted);">
-                Model: <b>${res.model_used}</b>
-              </span>
+            <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
+              <span class="badge ${badgeClass}">${res.risk_level} Risk</span>
+              <span class="mono" style="font-size:0.74rem;color:var(--muted);">Model: ${res.model_used}</span>
             </div>
-            <h2 style="font-size:28px; font-weight:700; margin:0 0 6px; letter-spacing:-0.01em;">
-              ${predTitle}
-            </h2>
-            <p style="font-size:14px; color:var(--muted); margin:0;">
-              Classification Label: <strong style="color:var(--text);">${res.label}</strong> &middot; Default Probability: <strong>${probPct}%</strong> &middot; Confidence: <strong>${Math.round(res.confidence * 100)}%</strong>
+            <h2 style="font-size:1.4rem;font-weight:700;margin:0;letter-spacing:-0.02em;">${predTitle}</h2>
+            <p style="font-size:0.82rem;color:var(--muted);margin:4px 0 0;">
+              Label: <strong style="color:var(--text);">${res.label}</strong> &middot;
+              Confidence: <strong class="mono" style="color:var(--text);">${Math.round(res.confidence * 100)}%</strong>
             </p>
           </div>
 
-          <div style="display:flex; align-items:center; gap:24px;">
-            <div style="position:relative; width:110px; height:110px; display:flex; align-items:center; justify-content:center;">
-              <svg width="110" height="110" viewBox="0 0 130 130">
-                <circle cx="65" cy="65" r="54" fill="none" stroke="var(--border)" stroke-width="10"/>
-                <circle cx="65" cy="65" r="54" fill="none" stroke="${colorVar}" stroke-width="10" stroke-linecap="round"
-                  stroke-dasharray="${circ}" stroke-dashoffset="${offset}" transform="rotate(-90 65 65)"
-                  style="transition: stroke-dashoffset 1s ease;"/>
-              </svg>
-              <div style="position:absolute; text-align:center;">
-                <div style="font-size:22px; font-weight:700; line-height:1;">${probPct}%</div>
-                <div style="font-size:9px; color:var(--muted); text-transform:uppercase; margin-top:2px;">Probability</div>
-              </div>
+          <div style="display:flex;gap:28px;align-items:baseline;">
+            <div style="text-align:right;">
+              <div style="font-size:0.68rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted);">Default Prob.</div>
+              <div class="mono" style="font-size:2rem;font-weight:700;line-height:1.1;color:var(--text);">${probPct}%</div>
             </div>
-
-            <div style="border-left:1px solid var(--border); padding-left:20px;">
-              <div style="font-size:32px; font-weight:700; color:var(--text); line-height:1;">
-                ${res.risk_score}<span style="font-size:16px; color:var(--muted); font-weight:500;">/100</span>
-              </div>
-              <div style="font-size:11px; font-weight:600; text-transform:uppercase; color:var(--muted); margin-top:4px;">
-                Risk Score
-              </div>
+            <div style="text-align:right;padding-left:24px;border-left:1px solid var(--border);">
+              <div style="font-size:0.68rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted);">Risk Score</div>
+              <div class="mono" style="font-size:2rem;font-weight:700;line-height:1.1;color:var(--text);">${res.risk_score}<span style="font-size:0.95rem;color:var(--muted);font-weight:500;">/100</span></div>
             </div>
           </div>
         </div>
 
-        <!-- Why this prediction? Section -->
-        <div style="margin-bottom:28px;">
-          <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:12px;">
-            <h3 style="font-size:17px; font-weight:700; margin:0;">Why this prediction?</h3>
-            <span style="font-size:12px; color:var(--muted);">Evaluated against prime lending thresholds</span>
-          </div>
-
-          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap:14px;">
-            ${res.factors.map((f) => `
-              <div style="padding:14px 16px; background:var(--surface); border:1px solid var(--border); border-radius:10px;">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                  <span style="font-size:13px; font-weight:600; color:var(--text);">${f.label}</span>
-                  <span style="font-size:11px; font-weight:700; color:${f.direction === 'up' ? 'var(--high)' : 'var(--low)'};">
-                    ${f.direction === 'up' ? '&uarr; Risk Driver' : '&darr; Protective'}
-                  </span>
-                </div>
-                <div style="height:6px; background:var(--border); border-radius:999px; overflow:hidden; margin-bottom:8px;">
-                  <div style="height:100%; border-radius:999px; width:${f.impact}%; background:${f.direction === 'up' ? 'var(--high)' : 'var(--low)'};"></div>
-                </div>
-                <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--muted);">
-                  <span>Recorded: <b>${f.value}</b></span>
-                  <span>Benchmark: <b>${f.benchmark}</b></span>
-                </div>
-                <div style="font-size:11px; color:var(--muted); margin-top:4px;">${f.desc}</div>
+        <div class="panel-body">
+          <div class="section-gap">
+            <div class="section-label">Default Probability Scale</div>
+            <div class="risk-scale-wrap">
+              <div class="risk-scale-track">
+                <div class="risk-zone-low"></div>
+                <div class="risk-zone-med"></div>
+                <div class="risk-zone-high"></div>
+                <div class="risk-marker" style="left:${markerPos}%;"></div>
               </div>
-            `).join("")}
+              <div class="risk-scale-ticks">
+                <span>0% Low</span>
+                <span>28% Threshold</span>
+                <span>50% Default Cutoff</span>
+                <span>100% High</span>
+              </div>
+            </div>
           </div>
-        </div>
 
-        <!-- Model Output & Educational Guidance -->
-        <div style="background:color-mix(in srgb, var(--brand) 8%, var(--panel)); border:1px solid color-mix(in srgb, var(--brand) 25%, transparent); border-radius:12px; padding:20px; margin-bottom:28px;">
-          <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-            <span style="font-size:14px; font-weight:700; color:var(--brand);">${res.recommendation.action}</span>
+          <div class="section-gap" style="padding-top:16px;border-top:1px solid var(--border);">
+            <div class="section-label">Key Attribution Signals</div>
+            <div class="factor-grid">
+              ${factors.map((f) => `
+                <div class="factor-card">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                    <span style="font-size:0.8rem;font-weight:600;color:var(--text);">${f.label}</span>
+                    <span style="font-size:0.7rem;font-weight:600;color:${f.direction === "up" ? "var(--high)" : "var(--low)"};">
+                      ${f.direction === "up" ? "Risk Driver" : "Protective"}
+                    </span>
+                  </div>
+                  <div class="factor-track">
+                    <div class="factor-fill" style="width:${f.impact}%;background:${f.direction === "up" ? "var(--high)" : "var(--low)"};"></div>
+                  </div>
+                  <div style="display:flex;justify-content:space-between;font-size:0.7rem;color:var(--muted);">
+                    <span>Recorded: <strong class="mono" style="color:var(--text);">${f.value}</strong></span>
+                    <span>Benchmark: <strong class="mono" style="color:var(--text);">${f.benchmark}</strong></span>
+                  </div>
+                  ${f.desc ? `<div style="font-size:0.7rem;color:var(--muted);margin-top:5px;">${f.desc}</div>` : ""}
+                </div>
+              `).join("")}
+            </div>
           </div>
-          <ul style="margin:0; padding-left:20px; font-size:13px; color:var(--text); line-height:1.7;">
-            ${res.recommendation.points.map((p) => `<li>${p}</li>`).join("")}
-          </ul>
-          <div style="margin-top:12px; padding-top:10px; border-top:1px dashed color-mix(in srgb, var(--brand) 20%, transparent); font-size:11px; color:var(--muted);">
-            <em>Notice: This evaluation is an educational machine learning model simulation based on public benchmark data and is not an actual commercial lending or underwriting decision.</em>
-          </div>
-        </div>
 
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
-          <a href="/predictions" class="btn-ghost" style="font-size:13px;">View in Prediction History &rarr;</a>
-          <button type="button" class="btn-primary" id="anotherAssessmentBtn" style="padding:10px 20px;">
-            Run Another Assessment
-          </button>
+          <div class="callout section-gap">
+            <div style="font-size:0.86rem;font-weight:650;color:var(--text);margin-bottom:6px;">${res.recommendation.action}</div>
+            <ul style="margin:0;padding-left:18px;font-size:0.8rem;color:var(--text-secondary);line-height:1.65;">
+              ${res.recommendation.points.map((p) => `<li>${p}</li>`).join("")}
+            </ul>
+            <div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font-size:0.72rem;color:var(--muted);">
+              Educational ML simulation based on public Kaggle benchmark data — not commercial underwriting advice.
+            </div>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+            <a href="/predictions" class="btn-secondary">View Assessment History &rarr;</a>
+            <button type="button" class="btn-primary" id="anotherAssessmentBtn">Run Another Assessment</button>
+          </div>
         </div>
       </div>
     `;
 
-    document.getElementById("anotherAssessmentBtn").addEventListener("click", () => {
-      resultView.style.display = "none";
-      formCard.style.display = "block";
-      formCard.scrollIntoView({ behavior: "smooth", block: "start" });
-    });
+    document.getElementById("anotherAssessmentBtn").addEventListener("click", window.resetAssessmentForm);
   }
+
+  window.resetAssessmentForm = function () {
+    resultView.style.display = "none";
+    loadingView.style.display = "none";
+    if (formLayout) formLayout.style.display = "";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   if (runBtn) runBtn.addEventListener("click", runAssessment);
   if (resetBtn) {
     resetBtn.addEventListener("click", () => {
       form.reset();
       form.querySelectorAll(".field.err").forEach((el) => el.classList.remove("err"));
+      hideError();
+      updateSnapshot();
     });
   }
 
-  window.resetAssessmentForm = function () {
-    resultView.style.display = "none";
-    formCard.style.display = "block";
-    formCard.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
+  updateSnapshot();
 })();

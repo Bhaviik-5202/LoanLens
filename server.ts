@@ -3,6 +3,7 @@
  * Loan Default Prediction & Risk Intelligence.
  */
 
+import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { spawn, ChildProcess } from 'child_process';
@@ -32,6 +33,29 @@ process.env.FLASK_BACKEND_URL = process.env.FLASK_BACKEND_URL && process.env.FLA
 // Manage Python Flask Inference Engine Process
 let flaskProcess: ChildProcess | null = null;
 
+function resolvePythonCommand(): string {
+  if (process.env.PYTHON_PATH && process.env.PYTHON_PATH.trim() !== '') {
+    return process.env.PYTHON_PATH.trim();
+  }
+
+  const candidates = process.platform === 'win32'
+    ? [
+        path.join(projectRoot, '.venv', 'Scripts', 'python.exe'),
+        path.join(projectRoot, '.venv', 'python.exe'),
+      ]
+    : [
+        path.join(projectRoot, '.venv', 'bin', 'python'),
+      ];
+
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) {
+      return candidate;
+    }
+  }
+
+  return process.platform === 'win32' ? 'python' : 'python3';
+}
+
 function ensureFlaskBackend(): void {
   const flaskUrl = (process.env.FLASK_BACKEND_URL || 'http://127.0.0.1:5001').replace(/\/+$/, '');
   fetch(`${flaskUrl}/api/health`)
@@ -48,7 +72,19 @@ function ensureFlaskBackend(): void {
       // Delete outer PORT from child so Flask doesn't try to bind to the outer Node port
       delete childEnv['PORT'];
 
-      const pythonCmd = process.platform === 'win32' ? 'python' : 'python3';
+      const pythonCmd = resolvePythonCommand();
+      console.log(`[Flask Backend] Using Python executable: ${pythonCmd}`);
+      if (process.platform === 'win32' && path.isAbsolute(pythonCmd)) {
+        const pyDir = path.dirname(pythonCmd);
+        const extraDirs = [
+          pyDir,
+          path.join(pyDir, 'Scripts'),
+          path.join(pyDir, 'Library', 'bin'),
+        ].filter((dir) => fs.existsSync(dir));
+        const pathKey = Object.keys(childEnv).find((k) => k.toLowerCase() === 'path') || 'PATH';
+        const existingPath = childEnv[pathKey] || '';
+        childEnv[pathKey] = [...extraDirs, existingPath].filter(Boolean).join(path.delimiter);
+      }
       flaskProcess = spawn(pythonCmd, [path.join(projectRoot, 'flask_backend', 'app.py')], {
         env: childEnv,
         stdio: ['ignore', 'inherit', 'inherit'],
@@ -111,8 +147,14 @@ app.use((req: Request, res: Response, next: NextFunction) => {
 
 // ─── Frontend Page Routes ─────────────────────────────────────────────────────
 
+// Landing Page: 3D Introduction
+app.get('/', async (req: Request, res: Response) => {
+  const selectedModel = await modelService.getSelectedModel();
+  res.render('pages/intro', { selectedModel });
+});
+
 // Page 1: Overview
-app.get(['/', '/overview', '/dashboard'], async (req: Request, res: Response) => {
+app.get(['/overview', '/dashboard'], async (req: Request, res: Response) => {
   const applications = getPredictions();
   const selectedModel = await modelService.getSelectedModel();
   const accuracyPct = Math.round(selectedModel.metrics.accuracy * 1000) / 10;
