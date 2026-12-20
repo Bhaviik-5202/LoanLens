@@ -1,16 +1,17 @@
-# LoanLens — Loan Default Prediction & Risk Intelligence Platform
+# LoanLens — Loan Default Prediction & Credit Risk Intelligence
 
-> **Academic Project Notice:** LoanLens is an educational demonstration of credit risk modeling on Kaggle data. Risk scores and model classifications are statistical outputs for educational, evaluative, and simulation purposes only — they do not constitute actual commercial lending decisions or professional financial advice.
+> **Academic Project Notice:** LoanLens is an educational demonstration of credit risk modeling on public Kaggle data. Risk scores and model classifications are statistical outputs for educational, evaluative, and simulation purposes only — they do not constitute actual commercial lending decisions or professional financial advice.
 
 [![Node.js](https://img.shields.io/badge/Node.js-18%2B-339933?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
-[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org)
+[![Python](https://img.shields.io/badge/Python-3.11-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org)
 [![Flask](https://img.shields.io/badge/Flask-2.2%2B-000000?style=flat-square&logo=flask&logoColor=white)](https://flask.palletsprojects.com)
 [![scikit-learn](https://img.shields.io/badge/scikit--learn-1.6.1-F7931E?style=flat-square&logo=scikit-learn&logoColor=white)](https://scikit-learn.org)
 [![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=flat-square&logo=docker&logoColor=white)](https://www.docker.com)
+[![Vercel](https://img.shields.io/badge/Vercel-Ready-000000?style=flat-square&logo=vercel&logoColor=white)](https://vercel.com)
 [![Render](https://img.shields.io/badge/Deployed-Render-46E3B7?style=flat-square&logo=render&logoColor=white)](https://render.com)
 
-**LoanLens** is an end-to-end Machine Learning web application that evaluates loan default risk across 255,347 historical consumer credit records. The platform couples a production-calibrated **L2-Regularized Logistic Regression** model with interactive underwriting simulation, multi-model benchmarking, and exploratory data analysis — deployed as a unified Docker container on Render.
+**LoanLens** is an end-to-end Machine Learning web application that evaluates consumer loan default risk across **255,347 historical lending records**. It pairs a calibrated **L2-Regularized Logistic Regression** inference engine with an interactive **3D introduction page**, a dual-theme (**Light / Dark**) institutional credit risk workbench, multi-model benchmarking, stress-test simulation, and exploratory data analysis.
 
 **Live Demo:** [https://loanlens-hynm.onrender.com](https://loanlens-hynm.onrender.com)
 
@@ -20,38 +21,39 @@
 
 1. [Architecture](#1-architecture)
 2. [Key Features](#2-key-features)
-3. [Machine Learning Models & Evaluation](#3-machine-learning-models--evaluation)
-4. [Dataset & Preprocessing](#4-dataset--preprocessing)
-5. [Risk Scoring & Mathematical Methodology](#5-risk-scoring--mathematical-methodology)
-6. [API Endpoint Documentation & Examples](#6-api-endpoint-documentation--examples)
-7. [Project Structure](#7-project-structure)
-8. [Environment Variables](#8-environment-variables)
-9. [Local Development Setup](#9-local-development-setup)
-10. [Production Deployment](#10-production-deployment)
-11. [Tech Stack](#11-tech-stack)
+3. [Frontend Pages & Routes](#3-frontend-pages--routes)
+4. [Machine Learning Models & Evaluation](#4-machine-learning-models--evaluation)
+5. [Dataset & Preprocessing](#5-dataset--preprocessing)
+6. [Risk Scoring & Mathematical Methodology](#6-risk-scoring--mathematical-methodology)
+7. [API Endpoints & Examples](#7-api-endpoints--examples)
+8. [Project Structure](#8-project-structure)
+9. [Environment Variables](#9-environment-variables)
+10. [Local Development Setup](#10-local-development-setup)
+11. [Deployment](#11-deployment)
+12. [Tech Stack](#12-tech-stack)
 
 ---
 
 ## 1. Architecture
 
-LoanLens uses a decoupled two-tier architecture running inside a single container:
+LoanLens uses a decoupled two-tier architecture managed automatically by Express during local and Docker runs:
 
-- **Frontend & Web Layer**: Express.js (Node.js / TypeScript) serving server-side rendered (SSR) EJS views, styled with Vanilla CSS and interactive Chart.js charts.
-- **ML Inference Engine**: Python Flask service loading pre-trained scikit-learn pipelines and serialized `.pkl` models once at startup into memory.
-- **Inter-Service Communication**: Node.js proxies API requests (`/api/*`) to Flask over localhost or remote backend URL with automated health checking and fallback support.
+- **Web & Presentation Layer**: Express.js (Node.js / TypeScript) serving server-side rendered (SSR) EJS views, a self-contained HTML5 Canvas 3D introduction engine (`public/js/intro3d.js`), dual-theme CSS design system (`public/css/app.css`, `public/css/intro.css`), and interactive Chart.js visualizations.
+- **ML Inference Engine**: Python Flask API loading pre-trained `scikit-learn==1.6.1` pipelines and serialized `.pkl` models once into memory at startup.
+- **Automatic Process Management**: When `VERCEL` is not set, Express checks `FLASK_BACKEND_URL/api/health` and automatically spawns `flask_backend/app.py` using the first available Python executable (`PYTHON_PATH` → local `.venv` → system `python`/`python3`).
 
-```
+```text
 Browser Client
       │
-      │ HTTP :3000
+      │ HTTP :3000  (UI + proxied /api/*)
       ▼
-Express.js (TypeScript) ────── EJS SSR Pages & Static Assets
+Express.js (TypeScript) ────── EJS SSR Pages, 3D Intro & Static Assets
       │
       │ /api/predict
       │ /api/models
       │ /api/data/insights
       ▼
-Flask ML Engine ────────────── HTTP :5001
+Flask ML Engine ────────────── HTTP :5001 (Internal API only)
       │
       ▼
 Scikit-Learn Artifacts
@@ -68,105 +70,112 @@ Scikit-Learn Artifacts
 
 | Feature | Description |
 |---|---|
-| **Interactive Risk Assessment** | Comprehensive 16-attribute borrower evaluation scored via L2 Logistic Regression with instant default probability and confidence metrics. |
-| **Institutional Risk Score (0–100)** | Calibrated creditworthiness score with color-coded risk bands (Prime, Near Prime, Subprime, High Risk). |
-| **Explainable Factor Attribution** | Per-prediction log-odds coefficient breakdown identifying top protective mitigants and risk-amplifying attributes. |
-| **Multi-Model Benchmark Matrix** | Comprehensive comparative analysis of 4 classification algorithms on identical 5-fold CV splits, ROC curves, and confusion matrices. |
-| **Dynamic Sensitivity Simulator** | Real-time parameter perturbation engine for what-if sensitivity analysis across credit scores, DTI, income, and loan amounts. |
-| **Exploratory Data Analysis (EDA)** | Interactive data explorer featuring correlation heatmaps, feature distribution histograms, box plots, and categorical default rates. |
-| **Prediction History Store** | In-memory session store tracking historical assessments with reloadable profile inspection. |
+| **Interactive 3D Introduction Page (`/`)** | Full-screen landing experience powered by a zero-dependency HTML5 Canvas 3D engine (`intro3d.js`) with drag-to-orbit inertia, mouse parallax, floating 3D-projected telemetry pills, and **3 switchable modes**: *Scoring Core*, *Decision Plane*, and *Pipeline*. |
+| **Dual-Theme Institutional UI** | Restrained monochrome Light (`#F6F7F8`) and Obsidian Dark (`#09090B`) workbench with sticky glass topbar, responsive slide-over mobile drawer, `prefers-color-scheme` detection, `localStorage` persistence, and **live theme re-rendering** for all Chart.js, SVG, and 3D canvas visuals. |
+| **Borrower Risk Assessment (`/assess`)** | Split underwriting desk with 16 validated borrower inputs, sample presets (*Prime*, *Moderate*, *Subprime*), a **sticky Derived Ratios panel** (amortized monthly payment, total interest, Loan-to-Income, Payment-to-Income, credit band), horizontal probability threshold gauge, and signed factor attribution. |
+| **Sensitivity Simulator (`/simulator`)** | Real-time what-if stress testing with sliders, one-click shock buttons (`Baseline`, `+4% APR`, `Income -20%`, `Score -80`, `DTI +0.15`), linear threshold scale (28% / 50%), live delta tracking, and payment/LTI readouts. |
+| **Model Comparison Matrix (`/model/comparison`)** | Right-aligned benchmark matrix with inline Recall and ROC-AUC spark bars, interactive ROC Curve and F1 comparison charts, and a first-principles **Scratch NumPy vs. Scikit-Learn** convergence audit table. |
+| **Model Specifications (`/model/details`)** | Underline tab switcher across all 4 estimators with KPI strip, hyperparameter sheet, axis-labeled 2×2 confusion matrix (`Actual` vs. `Predicted`), and diverging feature weight chart. |
+| **Data Insights & EDA (`/data/insights`)** | Target imbalance proportion bar, Pearson correlation chart, categorical distribution charts, numerical summary table with mean-position range bars, and a **tabbed Diagnostic Plots viewer** (*EDA*, *Evaluation*, *Distributions*) displaying pre-rendered training plots. |
+| **Assessment History (`/predictions`)** | Searchable, filterable, sortable session ledger with live filtered KPI summary strip, pagination range readout, and client-side **Export CSV**. |
 
 ---
 
-## 3. Machine Learning Models & Evaluation
+## 3. Frontend Pages & Routes
 
-LoanLens evaluates four primary classification algorithms on the 255k dataset, along with a from-scratch reference implementation:
-
-| Model ID | Algorithm | Scikit-Learn Class | ROC-AUC | 5-Fold CV AUC | Default Recall | F1-Score | Status |
-|---|---|---|---|---|---|---|---|
-| **logistic-regression** | L2-Regularized Logistic Regression (Balanced) | `LogisticRegression` | **0.7532** | **0.7426 ± 0.006** | **69.95%** | **0.3753** | **✅ Production Model** |
-| **knn** | Distance-Weighted K-Nearest Neighbors (k=25) | `KNeighborsClassifier` | 0.6927 | 0.6753 ± 0.007 | 0.70% | 0.0137 | Benchmark |
-| **naive-bayes** | Gaussian Naive Bayes (`var_smoothing=1e-5`) | `GaussianNB` | 0.7499 | 0.7396 ± 0.004 | 2.56% | 0.0487 | Benchmark |
-| **decision-tree** | Entropy-Partitioned Decision Tree (`max_depth=6`) | `DecisionTreeClassifier` | 0.7254 | 0.7036 ± 0.006 | 3.02% | 0.0573 | Benchmark |
-| *scratch-logistic* | Batch Gradient Descent (Pure NumPy) | `NumPy` | 0.7530 | 0.7530 ± 0.003 | 68.40% | 0.3690 | Reference |
-
-### Why Logistic Regression is the Selected Model
-
-In credit underwriting, **false negatives** (approving an applicant who ultimately defaults) are significantly more expensive than false positives. The balanced Logistic Regression model was selected because:
-
-1. **Superior Default Recall (69.95%)**: Correctly identifies 4,149 out of 5,931 test defaults under heavy class imbalance (11.6% default rate).
-2. **Highest Discriminative Power (0.7532 ROC-AUC)**: Outperforms tree-based and distance-based baselines across all classification thresholds.
-3. **Regulatory Explainability**: Standardized log-odds coefficients ($w_i$) enable direct, transparent factor attribution for auditability and compliance.
-
-### Top Predictive Features (Log-Odds Impact)
-
-- **Risk Amplifiers (+ Log-Odds)**: High Interest Rate ($+0.72$), High DTI Ratio ($+0.45$), Extended Loan Term ($+0.31$), Unemployed Employment Type ($+0.28$).
-- **Protective Mitigants (- Log-Odds)**: Higher Credit Score ($-0.68$), High Annual Income ($-0.54$), Long Employment Duration ($-0.39$), Co-Signer Present ($-0.22$).
+| Route | Page | Description |
+|---|---|---|
+| `/` | 3D Introduction | Interactive 3D landing page with module links and *Enter Website* CTA |
+| `/overview`, `/dashboard` | Credit Risk Overview | Executive KPI strip, assessment trend, 4-model ROC-AUC bars, risk mix, recent ledger |
+| `/assess`, `/predict` | Borrower Assessment | 16-feature underwriting form, live derived ratios, and explainable risk score output |
+| `/model/context` | Model Context | Problem formulation, 80/20 stratified split bar, preprocessing spec, and feature dictionary |
+| `/model/comparison`, `/model/analytics` | Model Comparison | Full benchmark matrix, ROC/F1 charts, and Scratch vs. Sklearn audit |
+| `/model/details?model=<id>` | Model Details | Hyperparameters, 2×2 confusion matrix, and feature importance weights per estimator |
+| `/data/insights`, `/dataset/explorer` | Data Insights | Dataset profiling, correlations, numerical bounds, and notebook plot gallery |
+| `/simulator` | Sensitivity Simulator | Real-time parameter perturbation and shock scenario stress tester |
+| `/predictions` | Assessment History | Filterable session prediction ledger with CSV export |
 
 ---
 
-## 4. Dataset & Preprocessing
+## 4. Machine Learning Models & Evaluation
+
+Evaluated on **51,070 stratified holdout test records** (from 255,347 total loans; 11.61% default rate) alongside 5-fold stratified cross-validation:
+
+| Model ID | Algorithm | Accuracy | Precision | Recall | F1-Score | ROC-AUC | PR-AUC | 5-Fold CV AUC | Status |
+|---|---|---|---|---|---|---|---|---|---|
+| **logistic-regression** | L2 Logistic Regression (`C=0.1`, `balanced`) | 67.64% | 21.96% | **69.95%** | **0.3342** | **0.7532** | **0.3104** | **0.7426 ± 0.0063** | Production |
+| **naive-bayes** | Gaussian Naive Bayes (`var_smoothing=1e-5`) | 88.49% | 60.80% | 2.56% | 0.0492 | 0.7499 | 0.3070 | 0.7396 ± 0.0044 | Benchmark |
+| **decision-tree** | Decision Tree (`entropy`, `max_depth=6`) | 88.49% | 58.88% | 3.02% | 0.0574 | 0.7254 | 0.2836 | 0.7036 ± 0.0057 | Benchmark |
+| **knn** | Distance-Weighted KNN (`n_neighbors=25`) | 88.51% | 54.55% | 0.70% | 0.0137 | 0.6927 | 0.2494 | 0.6753 ± 0.0068 | Benchmark |
+| *scratch-logistic* | Mini-Batch Gradient Descent (Pure NumPy) | 88.52% | — | 3.44% | — | 0.7530 | — | — | Reference Audit |
+
+### Why Logistic Regression Was Selected
+
+1. **Highest Ranking Discrimination (0.7532 ROC-AUC)**: Outperforms tree, distance, and Naive Bayes baselines across thresholds.
+2. **Superior Default Recall (69.95%)**: With `class_weight='balanced'`, the model captures **4,149 of 5,931** test defaults instead of collapsing to the majority non-default class.
+3. **Full Auditability**: Standardized log-odds coefficients directly power per-borrower factor attribution.
+4. **First-Principles Verification**: Matches the pure-NumPy unweighted scratch implementation within **0.0001 ROC-AUC** (`r = 0.9946` weight correlation).
+
+---
+
+## 5. Dataset & Preprocessing
 
 | Property | Value |
 |---|---|
 | **Source** | Kaggle — `nikhil1e9/loan-default` |
-| **Total Observations** | 255,347 clean consumer records |
-| **Duplicates / Missing Values** | 0 / 0 |
+| **Total Observations** | 255,347 clean consumer credit records (204,277 train / 51,070 test) |
+| **Missing / Duplicate Rows** | 0 / 0 |
 | **Class Distribution** | Non-Default: 225,694 (88.39%) \| Default: 29,653 (11.61%) |
-| **Raw Input Features** | 16 features (9 numerical, 7 categorical) |
-| **Transformed Feature Space** | 24 continuous dimensions post-encoding |
+| **Raw Input Features** | 16 (9 numerical, 7 categorical) |
+| **Encoded Feature Space** | 24 continuous dimensions (`StandardScaler` + `OneHotEncoder(drop='first')`) |
 
-### Transformation Pipeline (`artifacts/preprocessing/preprocessor.pkl`)
-
-- **Numerical Standardization (`StandardScaler`)**:
-  Applied to `Age`, `Income`, `LoanAmount`, `CreditScore`, `MonthsEmployed`, `NumCreditLines`, `InterestRate`, `LoanTerm`, `DTIRatio`.
-- **Categorical Encoding (`OneHotEncoder(drop='first')`)**:
-  Applied to `Education`, `EmploymentType`, `MaritalStatus`, `HasMortgage`, `HasDependents`, `LoanPurpose`, `HasCoSigner`.
+- **Numerical Features (`StandardScaler`)**: `Age`, `Income`, `LoanAmount`, `CreditScore`, `MonthsEmployed`, `NumCreditLines`, `InterestRate`, `LoanTerm`, `DTIRatio`.
+- **Categorical Features (`OneHotEncoder(drop='first')`)**: `Education`, `EmploymentType`, `MaritalStatus`, `HasMortgage`, `HasDependents`, `LoanPurpose`, `HasCoSigner`.
 
 ---
 
-## 5. Risk Scoring & Mathematical Methodology
+## 6. Risk Scoring & Mathematical Methodology
 
 ### Step 1 — Calibrated Default Probability
 
-The Logistic Regression model computes the posterior probability of default using the standard sigmoid link:
+The Logistic Regression estimator computes default probability through the sigmoid link:
 
-$$P(	ext{Default}=1 \mid X) = \sigma(w^T X + b) = rac{1}{1 + e^{-(w^T X + b)}}$$
+$$P(\text{Default}=1 \mid X) = \sigma(w^T X + b) = \frac{1}{1 + e^{-(w^T X + b)}}$$
 
 ### Step 2 — Institutional Risk Score (0–100)
 
-The probability of default is inverted to produce an institutional creditworthiness score where higher numbers indicate superior credit quality:
+Higher scores indicate stronger creditworthiness and lower default risk:
 
-$$	ext{RiskScore} = 	ext{round}\Big((1.0 - P(	ext{Default})) 	imes 100\Big) \in [0, 100]$$
+$$\text{RiskScore} = \text{round}\Big((1.0 - P(\text{Default})) \times 100\Big) \in [0, 100]$$
 
-| Risk Score Band | Risk Level | Model Classification | Typical Underwriting Guidance |
+### Thresholds (`flask_backend/app.py`)
+
+| Default Probability | Risk Score | Risk Level | Model Classification |
 |---|---|---|---|
-| **80 – 100** | Low Risk | No Default | Standard automated prime approval |
-| **60 – 79** | Moderate Risk | Borderline / Low Default | Standard approval with income verification |
-| **40 – 59** | Elevated Risk | Moderate Default Risk | Secondary underwriting review / collateral check |
-| **0 – 39** | High Risk | Default | Decline or require qualified co-signer |
+| `< 0.28` | `73 – 100` | Low | No Default (`0`) |
+| `0.28 – 0.4999` | `51 – 72` | Medium | No Default (`0`) |
+| `>= 0.50` | `0 – 50` | High | Default (`1`) |
 
 ---
 
-## 6. API Endpoint Documentation & Examples
-
-All API routes are served at `/api/*` and return standard JSON payloads.
+## 7. API Endpoints & Examples
 
 | Method | Endpoint | Description |
 |---|---|---|
-| `GET` | `/api/health` | Service health status and active inference model |
-| `POST` | `/api/predict` | Full 16-feature loan risk inference |
-| `POST` | `/api/simulate` | Parameter sensitivity sweep across risk factors |
+| `GET` | `/api/health` | Service health check and active model name |
+| `POST` | `/api/predict` | Full 16-feature loan default risk inference |
+| `POST` | `/api/simulate` | Instant parameter sensitivity simulation |
 | `GET` | `/api/models` | Metadata and metrics for all 4 benchmark models |
-| `GET` | `/api/models/comparison` | Full comparison matrix, CV statistics, and ROC data |
-| `GET` | `/api/models/:modelId` | Granular parameters, confusion matrix, and feature importances |
-| `GET` | `/api/data/insights` | EDA distributions, correlation matrix, and summary stats |
+| `GET` | `/api/models/comparison` | Full comparison matrix, CV stats, and ROC curves |
+| `GET` | `/api/models/:modelId` | Hyperparameters, confusion matrix, and feature weights |
+| `GET` | `/api/data/insights` | EDA distributions, correlations, and summary stats |
 
-### Example: Running Risk Prediction (`POST /api/predict`)
+### Example: `POST /api/predict`
 
-**cURL Request:**
 ```bash
-curl -X POST https://loanlens-hynm.onrender.com/api/predict   -H "Content-Type: application/json"   -d '{
+curl -X POST http://localhost:3000/api/predict \
+  -H "Content-Type: application/json" \
+  -d '{
     "Age": 42,
     "Income": 115000,
     "LoanAmount": 25000,
@@ -176,7 +185,7 @@ curl -X POST https://loanlens-hynm.onrender.com/api/predict   -H "Content-Type: 
     "InterestRate": 6.8,
     "LoanTerm": 36,
     "DTIRatio": 0.22,
-    "Education": "Master's",
+    "Education": "Master'\''s",
     "EmploymentType": "Full-time",
     "MaritalStatus": "Married",
     "HasMortgage": "Yes",
@@ -186,7 +195,8 @@ curl -X POST https://loanlens-hynm.onrender.com/api/predict   -H "Content-Type: 
   }'
 ```
 
-**Response (`200 OK`):**
+**Sample Response (`200 OK`):**
+
 ```json
 {
   "success": true,
@@ -196,223 +206,181 @@ curl -X POST https://loanlens-hynm.onrender.com/api/predict   -H "Content-Type: 
   "confidence": 0.8852,
   "risk_score": 89,
   "risk_level": "Low",
-  "model_used": "Logistic Regression",
-  "factors": [
-    {
-      "feature": "InterestRate",
-      "label": "Contract Interest Rate",
-      "value": 6.8,
-      "direction": "down",
-      "impact": 25,
-      "raw_impact": -0.5023,
-      "type": "mitigant",
-      "desc": "Contract Interest Rate: -0.5 log-odds (Protective Factor)"
-    }
-  ],
-  "recommendation": {
-    "action": "Predicted Default Risk: Low (Model Classification: No Default)",
-    "points": [
-      "Model predicts strong repayment indicators with estimated default probability below 0.28.",
-      "Solid financial fundamentals serve as strong protective mitigants."
-    ]
-  }
+  "model_used": "Logistic Regression"
 }
 ```
 
 ---
 
-## 7. Project Structure
+## 8. Project Structure
 
-```
+```text
 LoanLens App/
-├── artifacts/                            # Serialized ML assets & benchmarks
-│   ├── metadata/
-│   │   ├── model_context.json            # Hyperparameters & dataset stats
-│   │   └── selected_model.json           # Active production model details
-│   ├── models/                           # Serialized scikit-learn models (.pkl)
-│   │   ├── logistic_regression.pkl       # Production model (Balanced L2)
-│   │   ├── knn.pkl                       # Benchmark KNN
-│   │   ├── naive_bayes.pkl               # Benchmark Naive Bayes
-│   │   └── decision_tree.pkl             # Benchmark Decision Tree
+├── api/
+│   └── index.ts                          # Vercel serverless Express entrypoint
+├── artifacts/
+│   ├── metadata/                         # model_context.json, selected_model.json, feature_metadata.json
+│   ├── metrics/                          # evaluation_results.json, model_comparison.json, dataset_insights.json
+│   ├── models/                           # Serialized scikit-learn 1.6.1 models (.pkl)
 │   └── preprocessing/
 │       └── preprocessor.pkl              # Fitted ColumnTransformer pipeline
-│
-├── data/                                 # Datasets & project metadata
-│   ├── Loan_Default.csv                  # Source dataset (255,347 records)
-│   └── metadata.json                     # Project schema & field definitions
-│
-├── notebooks/                            # Jupyter training & research notebooks
-│   ├── Loan_Default_Prediction.ipynb     # Full EDA, training, and evaluation pipeline
-│   └── Loan_Default_Prediction.pdf       # Exported research report
-│
-├── flask_backend/                        # Python Flask ML microservice
-│   ├── app.py                            # Flask API routes, inference & artifact loader
-│   └── requirements.txt                  # Python dependencies
-│
-├── public/                               # Static assets served by Express
+├── data/
+│   ├── Loan_Default.csv                  # Kaggle source dataset (255,347 records)
+│   └── metadata.json                     # Schema definitions
+├── flask_backend/
+│   ├── app.py                            # Flask ML microservice
+│   └── requirements.txt                  # Python dependencies (pinned scikit-learn==1.6.1)
+├── notebooks/
+│   ├── Loan_Default_Prediction.ipynb     # EDA, modeling & evaluation notebook
+│   └── Loan_Default_Prediction.pdf       # Exported notebook report
+├── public/
+│   ├── artifacts/plots/                  # Pre-rendered matplotlib diagnostic plots
 │   ├── css/
-│   │   └── app.css                       # Global stylesheet
-│   ├── js/                               # Frontend controller scripts
-│   │   ├── app.js
-│   │   ├── charts.js
-│   │   ├── predict.js
-│   │   ├── simulator.js
-│   │   └── history.js
-│   └── artifacts/plots/                  # Pre-rendered high-res EDA visualizations
-│
+│   │   ├── app.css                       # Dual-theme institutional design system
+│   │   └── intro.css                     # 3D introduction page styles
+│   └── js/
+│       ├── app.js                        # Theme manager, mobile drawer, live API status
+│       ├── charts.js                     # Theme-reactive SVG trend chart
+│       ├── history.js                    # Filtering, pagination & CSV export
+│       ├── intro3d.js                    # Self-contained HTML5 Canvas 3D engine
+│       ├── predict.js                    # Live ratios, validation & attribution UI
+│       └── simulator.js                  # Real-time slider & shock stress-tester
 ├── scripts/
-│   └── build_artifacts.py                # Automated training & artifact export script
-│
-├── src/                                  # Node.js / TypeScript application layer
-│   ├── lib/                              # Core utilities, constants & embedded data
-│   │   ├── constants.ts                  # Navigation registry & global constants
-│   │   ├── icons.ts                      # Inline SVG icon library
-│   │   ├── metricsData.ts                # Embedded benchmark metrics
-│   │   ├── mlService.ts                  # Local inference & payload normalization
-│   │   ├── store.ts                      # In-memory prediction history store
-│   │   └── data/
-│   │       └── developmentMockData.ts    # Fallback model specifications
-│   ├── services/                         # Business logic & proxy services
-│   │   ├── predictionService.ts          # Prediction proxy & response formatting
-│   │   ├── modelService.ts               # Model catalog & comparison aggregator
-│   │   └── analyticsService.ts           # EDA insights service
-│   └── types/
-│       └── index.ts                      # TypeScript type definitions
-│
-├── views/                                # Server-side EJS templates
-│   ├── components/                       # Reusable UI components
-│   │   ├── model_card.ejs
-│   │   └── risk_result_card.ejs
-│   ├── pages/                            # Full-page templates
-│   │   ├── dashboard.ejs                 # Overview dashboard
-│   │   ├── predict.ejs                   # New assessment form
-│   │   ├── model_context.ejs             # Mathematical context & problem formulation
-│   │   ├── model_comparison.ejs          # 4-model evaluation benchmark
-│   │   ├── model_details.ejs             # Deep inspection of model hyperparameters
-│   │   ├── data_insights.ejs             # EDA visual explorer
-│   │   ├── history.ejs                   # Assessment audit log
-│   │   └── simulator.ejs                 # Sensitivity analysis tool
-│   ├── partials/                         # Layout headers & footers
-│   │   ├── header.ejs
-│   │   └── footer.ejs
+│   └── build_artifacts.py                # Automated training & artifact export
+├── src/
+│   ├── lib/                              # Constants, icons, metricsData, mlService, store
+│   ├── services/                         # predictionService, modelService, analyticsService
+│   └── types/                            # TypeScript interfaces
+├── views/
+│   ├── components/                       # model_card.ejs, risk_result_card.ejs
+│   ├── pages/                            # intro, dashboard, predict, simulator, history, model_*, data_insights
+│   ├── partials/                         # header.ejs, footer.ejs
 │   └── 404.ejs
-│
-├── Dockerfile                            # Production multi-stage Docker container
-├── render.yaml                           # Infrastructure as code for Render deployment
-├── .dockerignore
-├── .gitignore
-├── .env.example                          # Environment variable configuration template
-├── package.json                          # Node dependencies & npm scripts
-├── server.ts                             # Production Express.js server entry point
-└── tsconfig.json                         # TypeScript compiler configuration
+├── Dockerfile                            # Unified Node.js 20 + Python 3.11 container
+├── render.yaml                           # Render deployment blueprint
+├── vercel.json                           # Vercel routing & build configuration
+├── .env.example
+├── package.json
+├── server.ts                             # Express server, routes & Flask process manager
+└── tsconfig.json
 ```
 
 ---
 
-## 8. Environment Variables
+## 9. Environment Variables
 
-| Variable | Description | Development Default | Production Default |
-|---|---|---|---|
-| `PORT` | Node.js web server port | `3000` | Injected by hosting platform |
-| `HOST` | Node.js bind address | `0.0.0.0` | `0.0.0.0` |
-| `NODE_ENV` | Application environment | `development` | `production` |
-| `USE_REMOTE_BACKEND` | Enable Flask backend routing | `true` | `true` |
-| `FLASK_BACKEND_URL` | Target Flask service address | `http://127.0.0.1:5001` | `http://127.0.0.1:5001` |
-| `FLASK_PORT` | Python Flask listening port | `5001` | `5001` |
-| `FLASK_HOST` | Python Flask bind host | `127.0.0.1` | `127.0.0.1` |
-| `ALLOWED_ORIGINS` | CORS allowed origins | `*` | Deployed domain |
+| Variable | Description | Default |
+|---|---|---|
+| `PORT` | Express web server port | `3000` |
+| `HOST` | Express bind address | `0.0.0.0` |
+| `NODE_ENV` | Runtime environment | `development` |
+| `USE_REMOTE_BACKEND` | Proxy ML requests to Flask backend | `true` |
+| `FLASK_BACKEND_URL` | Flask service URL | `http://127.0.0.1:5001` |
+| `FLASK_PORT` | Flask listening port | `5001` |
+| `FLASK_HOST` | Flask bind host | `127.0.0.1` |
+| `ALLOWED_ORIGINS` | CORS allowed origins for Flask `/api/*` | `*` |
+| `PYTHON_PATH` | Optional explicit path to Python executable for spawning Flask | Auto-detected (`.venv` → `python`/`python3`) |
+| `VERCEL` | Automatically set on Vercel (disables spawning Flask & `app.listen`) | Unset locally |
 
 ---
 
-## 9. Local Development Setup
+## 10. Local Development Setup
 
 ### Prerequisites
 
-- **Node.js**: v18.0.0 or higher
-- **npm**: v9.0.0 or higher
-- **Python**: 3.10 or higher with `pip`
+- **Node.js** `>= 18.0.0` and **npm** `>= 9.0.0`
+- **Python 3.11** (recommended to match `scikit-learn==1.6.1` serialized `.pkl` artifacts; newer Python/scikit-learn versions such as 3.14+/1.9 may fail to unpickle `preprocessor.pkl`)
 
-### Step 1 — Clone Repository & Install Dependencies
+### Step 1 — Install Dependencies
 
 ```bash
 git clone https://github.com/Bhaviik-5202/LoanLens.git
 cd LoanLens
 
-# Install Node.js dependencies
+# Node.js dependencies
 npm install
 
-# Install Python ML dependencies
+# Create a local Python 3.11 virtual environment (.venv)
+python3.11 -m venv .venv
+# Or with Conda:
+# conda create -p .\.venv python=3.11 -y
+
+# Activate and install Python ML dependencies
+# Windows (venv):   .venv\Scripts\activate
+# Windows (conda):  conda activate .\.venv
+# macOS / Linux:    source .venv/bin/activate
 pip install -r flask_backend/requirements.txt
 ```
 
-### Step 2 — Start Full-Stack Development Environment
+> **Automatic Python Detection:** On startup, [server.ts](server.ts) automatically checks `PYTHON_PATH`, then `.venv\Scripts\python.exe` / `.venv\python.exe` (Windows) or `.venv/bin/python` (Unix), before falling back to system `python`/`python3`.
+
+### Step 2 — Run the Application
 
 ```bash
+# Development server
 npm run dev
+
+# Or build and run compiled output
+npm run build
+npm start
 ```
 
-> **Automated Process Management**: Express will automatically start on `http://localhost:3000` and seamlessly spawn the Python Flask inference engine on port `5001` in the background.
+> **Open `http://localhost:3000`** in your browser. Port `5001` (`http://127.0.0.1:5001`) is only the internal Python Flask API and returns `404` for `/`.
 
-### Step 3 — Available NPM Scripts
+### NPM Scripts
 
 | Script | Command | Description |
 |---|---|---|
-| `npm run dev` | `tsx server.ts` | Start live development server with hot-reload |
-| `npm run build` | `tsc` | Compile TypeScript source code to `dist/` |
-| `npm start` | `node dist/server.js` | Run compiled production server |
-| `npm run lint` | `tsc --noEmit` | Run static type checking without generating build output |
+| `npm run dev` | `tsx server.ts` | Start full-stack dev server |
+| `npm run build` | `tsc` | Compile `server.ts`, `src/`, and `api/` into `dist/` |
+| `npm start` | `node dist/server.js` | Run compiled server |
+| `npm run lint` | `tsc --noEmit` | Type-check without emitting files |
 
 ---
 
-## 10. Production Deployment
+## 11. Deployment
 
-### Option A — Unified Docker Deployment (Recommended)
-
-The application is containerized with a unified Docker container running both the Node.js Express server and the Python Flask inference service.
+### Option A — Unified Docker Container (Recommended)
 
 ```bash
-# Build the Docker image
 docker build -t loanlens .
-
-# Run the container locally
-docker run -p 3000:3000   -e NODE_ENV=production   -e PORT=3000   -e USE_REMOTE_BACKEND=true   loanlens
+docker run -p 3000:3000 \
+  -e NODE_ENV=production \
+  -e PORT=3000 \
+  -e USE_REMOTE_BACKEND=true \
+  loanlens
 ```
 
-Visit **http://localhost:3000** to access the application.
+### Option B — Render (Docker Blueprint)
 
-### Option B — Render Cloud Deployment
+1. Connect the repository to Render.
+2. Render automatically detects `render.yaml` and builds using `Dockerfile`.
+3. Health check endpoint: `/api/health`.
 
-The repository is configured for direct continuous deployment on Render via `render.yaml`.
+### Option C — Vercel (Serverless Web Layer)
 
-1. Connect the GitHub repository `Bhaviik-5202/LoanLens` to Render.
-2. Render detects `render.yaml` and deploys using the Docker environment.
-3. Health check at `/api/health` validates container availability before switching traffic.
-
-**Live Application URL:** [https://loanlens-hynm.onrender.com](https://loanlens-hynm.onrender.com)
+`vercel.json` and `api/index.ts` configure Express to run as a serverless function with static assets served from `public/`. When `VERCEL` is set, Express skips spawning local Flask and falls back to `FLASK_BACKEND_URL` (if configured to a remote Flask host) or the embedded metrics/JS inference layer.
 
 ---
 
-## 11. Tech Stack
+## 12. Tech Stack
 
-| Layer | Technology | Specification / Version |
+| Layer | Technology | Version / Notes |
 |---|---|---|
-| **Web Server** | Express.js | 4.21+ |
-| **Language (Web)** | TypeScript | 5.7+ |
-| **Templating Engine** | EJS (SSR) | 3.1+ |
-| **Styling** | Vanilla CSS3 | Modern CSS custom properties & glassmorphism |
-| **Visualizations** | Chart.js | 4.4.1 |
-| **ML Inference API** | Python Flask | 2.2+ |
-| **Machine Learning** | scikit-learn | 1.6.1 |
-| **Data Processing** | pandas, NumPy, SciPy | Latest stable |
-| **Model Serialization**| joblib | 1.2+ |
-| **Containerization** | Docker | Multi-stage build (`python:3.11-slim` + Node.js 20) |
-| **Cloud Hosting** | Render | Docker runtime |
-| **Dataset** | Kaggle | 255,347 borrower records (`nikhil1e9/loan-default`) |
+| **Web Server** | Express.js | `4.21+` |
+| **Language (Web)** | TypeScript | `5.7+` |
+| **Templating** | EJS (SSR) | `3.1+` |
+| **Styling & Theme** | Vanilla CSS3 | Custom dual-theme design system (Light / Dark) |
+| **3D Graphics** | HTML5 Canvas 2D | Custom zero-dependency 3D projection engine (`intro3d.js`) |
+| **Charts** | Chart.js + Inline SVG | `4.4.1`, live theme-reactive |
+| **ML API** | Python Flask + Flask-CORS | `2.2+` / `4.0+` |
+| **ML & Data** | scikit-learn, pandas, NumPy, SciPy, joblib | `scikit-learn==1.6.1` |
+| **Deployment** | Docker, Render, Vercel | `python:3.11-slim` + Node.js 20 |
 
 ---
 
 ## License & Credits
 
 - **Author**: Bhavik Parmar
-- **Academic Context**: Machine Learning (CSE Sem-5) Institutional Risk Assessment Demonstration
-- **Dataset Attribution**: Kaggle — `nikhil1e9/loan-default`
+- **Academic Context**: Machine Learning (CSE Sem-5) Credit Risk Assessment Project
+- **Dataset**: Kaggle — `nikhil1e9/loan-default`
